@@ -332,7 +332,7 @@ export function bikeParts({ frame = 'aero', wheels = 'deep' } = {}) {
 }
 function add3(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
 
-// where the RYDEHAVEN decal goes on each side of the down tube: { a, b (ends on the tube's centre line), halfA, halfB (side half-widths), h (letter band height) }
+// where the ENDUROKRAFT decal goes on each side of the down tube: { a, b (ends on the tube's centre line), halfA, halfB (side half-widths), h (letter band height) }
 export function decalSpot(frame = 'aero') {
   const B = BIKE, at = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   const HTdt = at(B.HTtop, B.HTbot, 0.82);

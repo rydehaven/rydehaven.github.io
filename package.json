@@ -1,9 +1,9 @@
 {
-  "name": "rydehaven",
-  "productName": "Rydehaven",
+  "name": "endurokraft",
+  "productName": "EnduroKraft",
   "version": "0.1.0",
   "description": "Indoor cycling game: ride, race and train on your smart trainer.",
-  "author": "Rydehaven",
+  "author": "EnduroKraft",
   "main": "electron/main.cjs",
   "private": true,
   "scripts": {
@@ -20,7 +20,7 @@
   },
   "build": {
     "appId": "com.rydehaven.app",
-    "productName": "Rydehaven",
+    "productName": "EnduroKraft",
     "asar": false,
     "directories": { "output": "dist", "buildResources": "build" },
     "files": ["electron/**", "app/**", "package.json"],
@@ -29,14 +29,14 @@
       "category": "public.app-category.healthcare-fitness",
       "icon": "build/icon.png",
       "identity": "-",
-      "artifactName": "Rydehaven-mac.${ext}",
+      "artifactName": "EnduroKraft-mac.${ext}",
       "extendInfo": {
-        "NSBluetoothAlwaysUsageDescription": "Rydehaven connects to your smart trainer, power meter and heart-rate strap over Bluetooth.",
-        "NSBluetoothPeripheralUsageDescription": "Rydehaven connects to your smart trainer, power meter and heart-rate strap over Bluetooth."
+        "NSBluetoothAlwaysUsageDescription": "EnduroKraft connects to your smart trainer, power meter and heart-rate strap over Bluetooth.",
+        "NSBluetoothPeripheralUsageDescription": "EnduroKraft connects to your smart trainer, power meter and heart-rate strap over Bluetooth."
       }
     },
-    "dmg": { "title": "Rydehaven" },
-    "win": { "target": ["nsis"], "icon": "build/icon.png", "artifactName": "Rydehaven-windows.${ext}" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "shortcutName": "Rydehaven", "artifactName": "Rydehaven-windows.${ext}" }
+    "dmg": { "title": "EnduroKraft" },
+    "win": { "target": ["nsis"], "icon": "build/icon.png", "artifactName": "EnduroKraft-windows.${ext}" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "shortcutName": "EnduroKraft", "artifactName": "EnduroKraft-windows.${ext}" }
   }
 }

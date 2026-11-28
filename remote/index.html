@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Rydehaven Remote</title>
-<meta name="description" content="Rydehaven Remote: live stats, map, camera and emotes for your ride, plus races and chat.">
+<title>EnduroKraft Remote</title>
+<meta name="description" content="EnduroKraft Remote: live stats, map, camera and emotes for your ride, plus races and chat.">
 <meta name="theme-color" content="#050b17">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -125,7 +125,7 @@ nav.tabs i[hidden]{display:none}
 <body>
 <header>
   <svg viewBox="2 2 116 116" aria-hidden="true"><defs><clipPath id="c"><circle cx="60" cy="60" r="46"/></clipPath></defs><circle cx="60" cy="60" r="46" fill="#1B2D47"/><g clip-path="url(#c)"><circle cx="60" cy="60" r="17" fill="#FF8A3D"/><path d="M0 74 Q30 54 60 70 T120 62 V120 H0 Z" fill="#2EC4B6"/><path d="M0 92 Q40 72 80 86 T120 80 V120 H0 Z" fill="#0E7C74"/><path d="M50 122 C54 104 72 98 64 82" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g><circle cx="60" cy="60" r="51" fill="none" stroke="#fff" stroke-width="8"/></svg>
-  <span class="wm">Ryde<span>haven</span></span><small>Remote</small>
+  <span class="wm">Enduro<span>Kraft</span></span><small>Remote</small>
 </header>
 <main>
   <section id="ride" aria-label="Your ride"></section>
@@ -143,19 +143,19 @@ nav.tabs i[hidden]{display:none}
       <p id="saved" role="status"></p></div>
     <div class="card cut"><h3>Put it on your home screen</h3><p id="installTip"></p></div>
     <div class="card cut"><h3>Ride</h3>
-      <p>You ride in the Rydehaven app on your Mac or PC. Link it from the <b>Ride</b> tab to see your stats here and control the camera.</p>
-      <a class="btn" href="../#download">Get Rydehaven for your computer</a></div>
+      <p>You ride in the EnduroKraft app on your Mac or PC. Link it from the <b>Ride</b> tab to see your stats here and control the camera.</p>
+      <a class="btn" href="../#download">Get EnduroKraft for your computer</a></div>
     <div class="card cut"><h3>Contact</h3><p>Questions or feedback? <a href="mailto:rydehaven.contact@gmail.com">rydehaven.contact@gmail.com</a></p></div>
   </section>
 </main>
-<nav class="tabs" aria-label="Rydehaven Remote">
+<nav class="tabs" aria-label="EnduroKraft Remote">
   <button data-tab="ride" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="6" cy="17" r="3.5"/><circle cx="18" cy="17" r="3.5"/><path d="M6 17l4-8h6l2 8M10 9l-1.5-3H6m8 3l-2 8"/></svg>Ride</button>
   <button data-tab="races"><svg viewBox="0 0 24 24"><path d="M5 21V4m0 0h12l-2 4 2 4H5"/></svg>Races</button>
   <button data-tab="chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat<i id="dot" hidden></i></button>
   <button data-tab="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>You</button>
 </nav>
 <script type="module">
-// Rydehaven Remote: your ride on your phone (live stats, map, race, KOMs, camera, emotes), plus races and chat.
+// EnduroKraft Remote: your ride on your phone (live stats, map, race, KOMs, camera, emotes), plus races and chat.
 import { raceSchedule, JOIN_BEFORE_MIN, RACE_EVERY_MIN } from '../app/js/races.js';
 import { openChat, chatEnabled, chatMute, fbAuth, fbUrl } from '../app/js/chat.js';
 
@@ -197,7 +197,7 @@ const arr = (v) => (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.k
 function fixRoute(r) { return r && { ...r, x: arr(r.x), z: arr(r.z), e: arr(r.e), c: arr(r.c) }; }
 function apply(path, data) {
   if (path === '/r' && live) data = fixRoute(data);
-  if (path === '/') { live = data && { ...data, r: fixRoute(data.r) }; if (!data) rideMsg = 'No ride found with that code. Check the code in Rydehaven › Menu › Remote.'; }
+  if (path === '/') { live = data && { ...data, r: fixRoute(data.r) }; if (!data) rideMsg = 'No ride found with that code. Check the code in EnduroKraft › Menu › Remote.'; }
   else if (live) { const k = path.slice(1).split('/')[0]; if (path.split('/').length === 2) live[k] = data; }
   lastData = Date.now(); drawRide();
 }
@@ -224,7 +224,7 @@ function drawRide() {
   const el = $('ride'); if (el.hidden) return;
   if (!code || (!live && !liveES)) {
     el.innerHTML = `<div class="link cut"><h2>Link to your ride</h2>
-      <p>On your computer, open <b>Rydehaven</b>, start a ride, then open <b>Menu › Remote</b>. Type the 6-letter code here.</p>
+      <p>On your computer, open <b>EnduroKraft</b>, start a ride, then open <b>Menu › Remote</b>. Type the 6-letter code here.</p>
       <form class="codein" id="codeForm" autocomplete="off"><input id="codeIn" maxlength="6" inputmode="text" autocapitalize="characters" placeholder="CODE" aria-label="Code" value="${esc(code)}"><button class="btn primary">Link</button></form>
       <p class="sent">${esc(rideMsg)}</p></div>
       <p class="note">Once linked you’ll see your live power, speed, heart rate, the map, your race and KOMs, and you can change the camera and send emotes.</p>`;
@@ -271,8 +271,8 @@ const saveMe = () => { me = { name: $('name').value.trim().slice(0, 24), country
 $('name').onchange = saveMe; $('country').onchange = saveMe;
 const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 $('installTip').innerHTML = matchMedia('(display-mode: standalone)').matches ? 'You’re using the home-screen version. Nice.'
-  : ios ? 'In Safari, tap the <b>Share</b> button, then <b>Add to Home Screen</b>, then <b>Add</b>. Rydehaven Remote then opens from its own icon, like an app.'
-  : 'In Chrome, tap the <b>⋮</b> menu, then <b>Add to Home screen</b> (or <b>Install app</b>). Rydehaven Remote then opens from its own icon, like an app.';
+  : ios ? 'In Safari, tap the <b>Share</b> button, then <b>Add to Home Screen</b>, then <b>Add</b>. EnduroKraft Remote then opens from its own icon, like an app.'
+  : 'In Chrome, tap the <b>⋮</b> menu, then <b>Add to Home screen</b> (or <b>Install app</b>). EnduroKraft Remote then opens from its own icon, like an app.';
 
 // ================= Races =================
 let raceCache = [];

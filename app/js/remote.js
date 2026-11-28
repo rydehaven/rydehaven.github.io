@@ -1,8 +1,8 @@
-// remote.js — links a phone running Rydehaven Remote (rydehaven.github.io/remote) to this ride, through Firebase.
+// remote.js — links a phone running EnduroKraft Remote (rydehaven.github.io/remote) to this ride, through Firebase.
 // The game shows a 6-letter code. The phone enters it and says "hi" every few seconds; while a phone is linked
 // the game shares live stats (once a second) and the phone can change the camera and send emotes.
 // Nothing is shared until a phone links, and the code stays the same on this computer so the phone remembers it.
-import { chatEnabled, chatInPreview, fbAuth, fbUrl } from './chat.js?v=76';
+import { chatEnabled, chatInPreview, fbAuth, fbUrl } from './chat.js?v=77';
 
 const RM_KEY = 'rydehaven.remote.code', RM_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const rmNewCode = () => Array.from({ length: 6 }, () => RM_ABC[Math.floor(Math.random() * RM_ABC.length)]).join('');

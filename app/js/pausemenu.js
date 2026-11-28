@@ -1,10 +1,10 @@
 // pausemenu.js — the in-ride menu: Resume, Garage, Devices, Settings, Chat and Leave ride.
 // In a free ride the ride stops while it's open. In a race it never stops the race: you just stop pedalling.
 // Chat also pops up small messages on the ride screen while the menu is closed.
-import { BIKE_OPTIONS } from './bikegen.js?v=76';
-import { KITS, PAINTS, isUnlocked, getKit, setKit } from './kits.js?v=76';
-import { getBikeChoice, setBikeChoice, getProfile, flag } from './settings.js?v=76';
-import { openChat, chatEnabled, chatMute, chatInPreview, CHAT_MAX } from './chat.js?v=76';
+import { BIKE_OPTIONS } from './bikegen.js?v=77';
+import { KITS, PAINTS, isUnlocked, getKit, setKit } from './kits.js?v=77';
+import { getBikeChoice, setBikeChoice, getProfile, flag } from './settings.js?v=77';
+import { openChat, chatEnabled, chatMute, chatInPreview, CHAT_MAX } from './chat.js?v=77';
 
 const pmEsc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pmHex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -92,8 +92,8 @@ export function makePauseMenu(H) {
   function drawRemote() {
     const R = H.remote && H.remote();
     const st = !R ? 'off' : R.state, code = R ? R.code : '';
-    const msg = st === 'off' ? 'Rydehaven Remote needs ride chat to be switched on.'
-      : st === 'preview' ? 'Rydehaven Remote can’t connect inside this preview window. Open Rydehaven itself.'
+    const msg = st === 'off' ? 'EnduroKraft Remote needs ride chat to be switched on.'
+      : st === 'preview' ? 'EnduroKraft Remote can’t connect inside this preview window. Open EnduroKraft itself.'
       : st === 'error' ? 'Couldn’t reach the Remote service. Check your internet connection; it keeps trying.'
       : st === 'starting' ? 'Getting your code ready…'
       : R.linked ? '<b class="pm-ok">Your phone is linked.</b> It’s showing your live stats, and it can change the camera and send emotes.'
@@ -119,7 +119,7 @@ export function makePauseMenu(H) {
       const r = await chat.send(v);
       if (r === true) inp.value = '';
       else body.querySelector('#pmChatNote').textContent = r === 'slow' ? 'Slow down a little: one message every 2 seconds.' : r === 'refused' ? 'That message wasn’t accepted (chat rules).'
-        : String(r).startsWith('offline') ? (chatInPreview() ? 'Chat doesn’t work in this preview window. Open Rydehaven itself to chat.' : `Couldn’t send [${String(r).slice(8)} · room ${chatState}]`) : `Chat had a problem (${String(r).replace('error:', 'code ')}).`;
+        : String(r).startsWith('offline') ? (chatInPreview() ? 'Chat doesn’t work in this preview window. Open EnduroKraft itself to chat.' : `Couldn’t send [${String(r).slice(8)} · room ${chatState}]`) : `Chat had a problem (${String(r).replace('error:', 'code ')}).`;
     };
     inp.addEventListener('keydown', (e) => e.stopPropagation());       // typing never triggers ride shortcuts
     if (chatState !== 'off') setTimeout(() => inp.focus(), 50);

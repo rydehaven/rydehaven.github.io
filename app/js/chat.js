@@ -74,7 +74,7 @@ export function openChat(room, { name = 'Rider', country = '', on = () => {} } =
   async function connect() {
     if (closed) return;
     status('connecting');
-    let a; try { a = await chatToken(); } catch (e) { status('error', chatInPreview() ? 'Chat can’t connect inside this preview window. Open Rydehaven itself (the app, or the downloaded file) to chat.' : `Couldn’t sign in to chat. [${(e && e.message) || e}]`); return again(); }
+    let a; try { a = await chatToken(); } catch (e) { status('error', chatInPreview() ? 'Chat can’t connect inside this preview window. Open EnduroKraft itself (the app, or the downloaded file) to chat.' : `Couldn’t sign in to chat. [${(e && e.message) || e}]`); return again(); }
     if (closed) return;
     const url = `${chatDb()}/chat/${room}.json?auth=${encodeURIComponent(a.id)}&orderBy=${encodeURIComponent('"$key"')}&limitToLast=${CHAT_KEEP}`;
     try { es = new EventSource(url); } catch (e) { status('error', 'Chat isn’t available here.'); return; }

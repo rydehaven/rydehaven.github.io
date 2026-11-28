@@ -1,8 +1,8 @@
-// bike.js — Three.js wrapper for the generated road bike: meshes, paint + RYDEHAVEN decal, wheel spin and cadence.
+// bike.js — Three.js wrapper for the generated road bike: meshes, paint + ENDUROKRAFT decal, wheel spin and cadence.
 // Geometry is built once per frame/wheel combination and shared (the race field reuses it); materials are per bike.
 import * as THREE from 'three';
-import { bikeParts, BIKE, decalSpot } from './bikegen.js?v=76';
-import { decalColor } from './kits.js?v=76';
+import { bikeParts, BIKE, decalSpot } from './bikegen.js?v=77';
+import { decalColor } from './kits.js?v=77';
 
 const MAT = {
   carbon: { color: 0x0b0b0d, roughness: 0.32, metalness: 0.1 },
@@ -40,9 +40,9 @@ function decalTexture() {
   const g = c.getContext('2d');
   g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'center';
   let size = 104; g.font = `700 ${size}px "Space Grotesk", "Barlow", Arial, sans-serif`;
-  const word = 'RYDEHAVEN';
+  if ('letterSpacing' in g) g.letterSpacing = '6px';   // set before measuring so the spacing counts towards the width
+  const word = 'ENDUROKRAFT';
   while (g.measureText(word).width > 980 && size > 40) { size -= 2; g.font = `700 ${size}px "Space Grotesk", "Barlow", Arial, sans-serif`; }
-  if ('letterSpacing' in g) g.letterSpacing = '6px';
   g.fillText(word, 512, 60);
   DECAL_TEX = new THREE.CanvasTexture(c); DECAL_TEX.colorSpace = THREE.SRGBColorSpace; DECAL_TEX.anisotropy = 8;
   return DECAL_TEX;

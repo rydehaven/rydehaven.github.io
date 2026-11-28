@@ -1,7 +1,7 @@
-# Builds the Rydehaven installers on GitHub's computers and publishes them as a Release.
-# It runs by itself whenever the game changes, or: Actions tab → "Build Rydehaven" → Run workflow. When it's done, the installers are under Releases.
+# Builds the EnduroKraft installers on GitHub's computers and publishes them as a Release.
+# It runs by itself whenever the game changes, or: Actions tab → "Build EnduroKraft" → Run workflow. When it's done, the installers are under Releases.
 # The website's Download buttons always point at the newest Release.
-name: Build Rydehaven
+name: Build EnduroKraft
 on:
   workflow_dispatch:
   push:
@@ -17,10 +17,10 @@ jobs:
         include:
           - os: macos-latest
             script: mac
-            file: dist/Rydehaven-mac.dmg
+            file: dist/EnduroKraft-mac.dmg
           - os: windows-latest
             script: win
-            file: dist/Rydehaven-windows.exe
+            file: dist/EnduroKraft-windows.exe
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -47,8 +47,8 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.1.${{ github.run_number }}
-          name: Rydehaven 0.1.${{ github.run_number }}
+          name: EnduroKraft 0.1.${{ github.run_number }}
           make_latest: 'true'
           files: |
-            out/Rydehaven-mac.dmg
-            out/Rydehaven-windows.exe
+            out/EnduroKraft-mac.dmg
+            out/EnduroKraft-windows.exe

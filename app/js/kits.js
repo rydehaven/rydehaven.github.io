@@ -2,10 +2,10 @@
 // Kits are drawn by recolouring the rider's painted kit texture in the shader (see rider.js), so they cost nothing to add.
 // A kit: { id, name, miles (needed to unlock, 0 = free), jersey, shorts, accent, socks, helmet, pattern, p2 (pattern colour) }
 //   pattern: solid · band (chest band) · hoops · sash · split · fade · stripes
-import { MI } from './units.js?v=76';
+import { MI } from './units.js?v=77';
 
 export const KITS = [
-  { id: 'haven', name: 'Rydehaven Teal', miles: 0, jersey: 0x11141c, shorts: 0x0b0b0e, accent: 0x2ec4b6, socks: 0xffffff, helmet: 0xf2f3f5, pattern: 'band', p2: 0x2ec4b6 },
+  { id: 'haven', name: 'EnduroKraft Teal', miles: 0, jersey: 0x11141c, shorts: 0x0b0b0e, accent: 0x2ec4b6, socks: 0xffffff, helmet: 0xf2f3f5, pattern: 'band', p2: 0x2ec4b6 },
   { id: 'midnight', name: 'Midnight', miles: 0, jersey: 0x1b2d47, shorts: 0x0b0b0e, accent: 0xff8a3d, socks: 0xffffff, helmet: 0x1b2d47, pattern: 'band', p2: 0xff8a3d },
   { id: 'crimson', name: 'Crimson', miles: 0, jersey: 0xc8102e, shorts: 0x0b0b0e, accent: 0xffffff, socks: 0xffffff, helmet: 0xffffff, pattern: 'solid', p2: 0xffffff },
   { id: 'arctic', name: 'Arctic White', miles: 0, jersey: 0xeef1f4, shorts: 0x0b0b0e, accent: 0x2b6cb0, socks: 0xffffff, helmet: 0xeef1f4, pattern: 'band', p2: 0x2b6cb0 },
@@ -22,7 +22,7 @@ export const KITS = [
 // bike paint (frame + fork). Decal colour is picked to contrast.
 export const PAINTS = [
   { id: 'red', name: 'Race Red', color: 0xd71e28 },
-  { id: 'teal', name: 'Haven Teal', color: 0x2ec4b6 },
+  { id: 'teal', name: 'Kraft Teal', color: 0x2ec4b6 },
   { id: 'black', name: 'Stealth Black', color: 0x16171b },
   { id: 'white', name: 'Pearl White', color: 0xeceef1 },
   { id: 'blue', name: 'Cobalt', color: 0x1f4fd1 },

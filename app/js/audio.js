@@ -1,6 +1,6 @@
-import { FREEWHEEL_SR, FREEWHEEL_LOOPS, FREEWHEEL_PCM } from './freewheel.js?v=76';
-import { PEDAL_SR, PEDAL_PCM } from './pedal.js?v=76';
-// audio.js — sound for Rydehaven, made live with the Web Audio API. The freewheel uses real recorded clicks (see Credits); everything else is synthesised.
+import { FREEWHEEL_SR, FREEWHEEL_LOOPS, FREEWHEEL_PCM } from './freewheel.js?v=77';
+import { PEDAL_SR, PEDAL_PCM } from './pedal.js?v=77';
+// audio.js — sound for EnduroKraft, made live with the Web Audio API. The freewheel uses real recorded clicks (see Credits); everything else is synthesised.
 //   Home screen: "Morning Chords", an original track (piano chords and a soft beat), played from audio/home.mp3.
 //   In a ride: a slight recorded pedalling sound, the recorded freewheel when you coast, and chimes for KOMs,
 //   laps, the race countdown and the finish. No wind, tyre or crowd sounds.
@@ -63,7 +63,7 @@ function sndNoiseHit(t, out, peak, dur, type, f, q = 1) {
 }
 
 // ---------- home screen music: "Morning Chords" ----------
-// An original track made for Rydehaven: calm piano chords (Cmaj7, G/B, Am7, Fmaj7) with a soft beat, 84 bpm, 32 bars.
+// An original track made for EnduroKraft: calm piano chords (Cmaj7, G/B, Am7, Fmaj7) with a soft beat, 84 bpm, 32 bars.
 // The file holds the 91.4 s loop plus 3 s of its own start, so the loop points sit inside real music (never on mp3 padding).
 const MUSIC_FILE = 'audio/home.mp3', MUSIC_LOOP = 32 * 4 * 60 / 84, MUSIC_IN = 1.0, MUSIC_GAIN = 0.6;
 const MUSIC = { want: false, on: false, gen: 0, src: null, out: null, loading: null, el: null, elNode: null };

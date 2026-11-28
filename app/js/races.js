@@ -4,7 +4,7 @@
 // Joining opens 15 minutes before the start; the race starts on the clock.
 // Names never mention a day or time of day: it's a different time wherever you are.
 export const RACE_EVERY_MIN = 120, JOIN_BEFORE_MIN = 15, FIELD_SIZE = 12;
-// Where "Host a race" emails go. Put the address between the quotes (e.g. 'races@rydehaven.com'); empty hides the button.
+// Where "Host a race" emails go. Put the address between the quotes (e.g. 'races@example.com'); empty hides the button.
 export const HOST_EMAIL = 'rydehaven.contact@gmail.com';
 
 // Course laps: Harvest Hills 6.2 mi / 526 ft · Highcrest Circuit 8.4 mi / 736 ft · Ironpeak 11.5 mi / 2,073 ft (one climb + descent)

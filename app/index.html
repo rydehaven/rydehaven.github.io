@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Indoor cycling: ride, race and train on your smart trainer.">
 <meta name="theme-color" content="#0e1013">
-<title>Rydehaven</title>
+<title>EnduroKraft</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Space+Grotesk:wght@400;500;700&family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -447,7 +447,7 @@ table.kb{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .profileBtn b{white-space:nowrap}
 
 /* =====================================================================
-   FUTURE THEME: a sci-fi race HUD in Rydehaven teal + navy.
+   FUTURE THEME: a sci-fi race HUD in EnduroKraft teal + navy.
    Angled (chamfered) corners, corner brackets, glowing cyan edges, a faint
    grid behind the menus, Rajdhani for figures and headings.
    ===================================================================== */
@@ -465,6 +465,8 @@ table.kb{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .h-top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--cy) 30%,var(--acc) 70%,transparent);opacity:.7}
 .wordmark{font-family:'Rajdhani','Space Grotesk',sans-serif;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:28px}
 .tabs button{font:700 17px 'Rajdhani','Barlow Condensed',sans-serif;letter-spacing:.14em;text-transform:uppercase;border-radius:0;position:relative}
+@media(min-width:901px) and (max-width:1180px){.h-top .wordmark{font-size:22px;letter-spacing:.03em}.h-top .tabs button{padding:0 7px;font-size:16px}.h-top .tabs button svg{display:none}}
+@media(min-width:901px) and (max-width:1060px){.h-top .profileBtn span:not(.pf-flag){display:none}.h-top .profileBtn{padding:6px 12px}}
 .tabs button:hover{background:rgba(95,246,255,.06);color:#e8fbff}
 .tabs button[aria-current=page]{background:linear-gradient(180deg,rgba(95,246,255,0),rgba(95,246,255,.14));box-shadow:none;color:var(--cy);text-shadow:0 0 12px rgba(95,246,255,.6)}
 .tabs button[aria-current=page]::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;background:var(--cy);box-shadow:0 0 10px var(--cy),0 0 2px #fff}
@@ -801,7 +803,7 @@ body.pm-open #pairPrompt,body.pm-open #chatToasts{display:none}
   #chatToasts{bottom:60px;left:auto;right:12px;width:min(300px,40vw)}
 }
 
-/* Rydehaven Remote: pairing code and emotes over the rider */
+/* EnduroKraft Remote: pairing code and emotes over the rider */
 .pm-code{display:flex;gap:8px;margin:12px 0 4px}
 .pm-code span{display:grid;place-items:center;width:52px;height:64px;font:700 38px Rajdhani,sans-serif;color:#fff;background:rgba(95,246,255,.08);border:1px solid var(--cy);text-shadow:0 0 14px rgba(95,246,255,.6)}
 .pm-ok{color:#7dffb0}
@@ -840,7 +842,7 @@ body.pm-open #pairPrompt,body.pm-open #chatToasts{display:none}
 <div id="loading">Loading…</div>
 <section id="menu">
   <header class="h-top">
-    <button class="brand" data-go="home" aria-label="Rydehaven home"><svg class="mark" viewBox="2 2 116 116" aria-hidden="true"><defs><clipPath id="rhc"><circle cx="60" cy="60" r="46"/></clipPath></defs><circle cx="60" cy="60" r="46" fill="#1B2D47"/><g clip-path="url(#rhc)"><circle cx="60" cy="60" r="17" fill="#FF8A3D"/><path d="M0 74 Q30 54 60 70 T120 62 V120 H0 Z" fill="#2EC4B6"/><path d="M0 92 Q40 72 80 86 T120 80 V120 H0 Z" fill="#0E7C74"/><path d="M50 122 C54 104 72 98 64 82" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/></g><circle cx="60" cy="60" r="51" fill="none" stroke="#FFFFFF" stroke-width="8"/></svg><span class="wordmark">Ryde<span>haven</span></span><span id="appName" hidden></span></button>
+    <button class="brand" data-go="home" aria-label="EnduroKraft home"><svg class="mark" viewBox="2 2 116 116" aria-hidden="true"><defs><clipPath id="rhc"><circle cx="60" cy="60" r="46"/></clipPath></defs><circle cx="60" cy="60" r="46" fill="#1B2D47"/><g clip-path="url(#rhc)"><circle cx="60" cy="60" r="17" fill="#FF8A3D"/><path d="M0 74 Q30 54 60 70 T120 62 V120 H0 Z" fill="#2EC4B6"/><path d="M0 92 Q40 72 80 86 T120 80 V120 H0 Z" fill="#0E7C74"/><path d="M50 122 C54 104 72 98 64 82" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/></g><circle cx="60" cy="60" r="51" fill="none" stroke="#FFFFFF" stroke-width="8"/></svg><span class="wordmark">Enduro<span>Kraft</span></span><span id="appName" hidden></span></button>
     <nav class="tabs" aria-label="Sections">
       <button data-go="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
       <button data-go="ride"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="17" r="3.5"/><circle cx="18" cy="17" r="3.5"/><path d="M6 17l4-8h6l2 8M10 9l-1.5-3H6m8 3l-2 8"/></svg><span>Ride</span></button>
@@ -926,13 +928,13 @@ body.pm-open #pairPrompt,body.pm-open #chatToasts{display:none}
       <div class="pf set contact">
         <h2>Contact</h2>
         <p class="dl-hint">Questions, feedback, something not working, or an idea for a race? Email us.</p>
-        <a class="startBtn sm" href="mailto:rydehaven.contact@gmail.com?subject=Rydehaven">Email rydehaven.contact@gmail.com</a>
+        <a class="startBtn sm" href="mailto:rydehaven.contact@gmail.com?subject=EnduroKraft">Email rydehaven.contact@gmail.com</a>
       </div>
       <p class="credits"><button class="linkBtn" data-go="credits">Credits</button></p>
     </section>
 
     <section class="page" data-page="credits" hidden>
-      <div class="page-head"><h1 tabindex="-1">Credits</h1><p>Rydehaven is built with work shared by these creators. Thank you.</p></div>
+      <div class="page-head"><h1 tabindex="-1">Credits</h1><p>EnduroKraft is built with work shared by these creators. Thank you.</p></div>
       <ul class="credit-list">
         <li><b>Helmet</b> This work is based on &ldquo;<a href="https://sketchfab.com/3d-models/cycle-helmet-f46c25c369f547a8aac0a2907fd12ca2" target="_blank" rel="noopener">Cycle Helmet</a>&rdquo; by <a href="https://sketchfab.com/markchester" target="_blank" rel="noopener">markchester</a>, licensed under <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Changes: logo removed, recoloured, simplified for real-time use, liner and straps added.</li>
         <li><b>Pedalling sound</b> Made from &ldquo;<a href="https://freesound.org/s/719482/" target="_blank" rel="noopener">Bicycle Pedalling Rolling Braking_01</a>&rdquo; by Rudmer_Rotteveel on Freesound (CC0, free to use). Changes: a clean stretch picked, filtered, smoothed and looped.</li>
@@ -1031,10 +1033,10 @@ body.pm-open #pairPrompt,body.pm-open #chatToasts{display:none}
   else if (!(HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) fail('This browser is too old for import maps. Update it (Safari 16.4+, Chrome 89+).');
   addEventListener('error', (e) => fail('Script error: ' + (e.message || e.filename)));
   addEventListener('unhandledrejection', (e) => fail('Error: ' + (e.reason && e.reason.message || e.reason)));
-  setTimeout(() => { if (document.getElementById('loading') && box.textContent === 'Loading…') fail('The 3D engine didn’t load. Quit Rydehaven and open it again; if it keeps happening, reinstall it.'); }, 20000);
+  setTimeout(() => { if (document.getElementById('loading') && box.textContent === 'Loading…') fail('The 3D engine didn’t load. Quit EnduroKraft and open it again; if it keeps happening, reinstall it.'); }, 20000);
 }
 </script>
-<script type="module" src="js/main.js?v=76"></script>
+<script type="module" src="js/main.js?v=77"></script>
 <div id="finishBanner" class="glass" hidden><b></b><span></span></div>
 <div id="pairPrompt" class="panel" hidden><small>No trainer connected</small><b>Pair your smart trainer to ride</b><p id="pairMsg"></p><button class="startBtn" data-devices>Pair trainer</button></div>
 <div id="qualHint" class="glass" hidden>Your computer is struggling at this quality. <button>Switch to Low</button></div>

@@ -9,7 +9,7 @@ export const BT_SUPPORT = typeof navigator !== 'undefined' && !!navigator.blueto
 export function btHelp() {
   if (BT_SUPPORT) return '';
   const ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);   // iPadOS reports itself as a Mac
-  if (ios) return 'iPhone and iPad can’t pair a trainer yet. You can look around here, but to ride, open Rydehaven on your Mac or PC.';
+  if (ios) return 'iPhone and iPad can’t pair a trainer yet. You can look around here, but to ride, open EnduroKraft on your Mac or PC.';
   return 'Bluetooth isn’t available on this computer right now. Turn Bluetooth on, then pair your trainer.';
 }
 

@@ -1,5 +1,5 @@
 // devices.js — the "Pair devices" window, shared by the home screen and the ride.
-import { trainer, connectTrainer, connectHr, disconnectTrainer, BT_SUPPORT, btHelp } from './trainer.js?v=76';
+import { trainer, connectTrainer, connectHr, disconnectTrainer, BT_SUPPORT, btHelp } from './trainer.js?v=77';
 
 const el = (id) => document.getElementById(id);
 const DIFF_KEY = 'rydehaven.difficulty';
@@ -39,8 +39,8 @@ export function initDevices() {
   trainer.on(render); setInterval(render, 2000); render();
 }
 function pairError(e) {
-  if (e && e.name === 'SecurityError') return 'Bluetooth is blocked. Turn Bluetooth on and allow Rydehaven to use it (on a Mac: System Settings › Privacy & Security › Bluetooth), then pair again.';
-  if (e && e.name === 'NotAllowedError') return 'Bluetooth permission was refused. Allow Rydehaven to use Bluetooth (on a Mac: System Settings › Privacy & Security › Bluetooth), then try again.';
+  if (e && e.name === 'SecurityError') return 'Bluetooth is blocked. Turn Bluetooth on and allow EnduroKraft to use it (on a Mac: System Settings › Privacy & Security › Bluetooth), then pair again.';
+  if (e && e.name === 'NotAllowedError') return 'Bluetooth permission was refused. Allow EnduroKraft to use Bluetooth (on a Mac: System Settings › Privacy & Security › Bluetooth), then try again.';
   return 'Couldn’t connect: ' + ((e && e.message) || e) + '. Make sure the device is awake and not connected to another app (another training app, a phone app or a bike computer).';
 }
 function render() {

@@ -1,11 +1,11 @@
-# Switching on Rydehaven chat (Firebase)
+# Switching on EnduroKraft chat (Firebase)
 
 Chat runs on Firebase Realtime Database, Google's free online database. Riders sign in anonymously (no email or password),
 and the security rules in `firebase-rules.json` check every message.
 
 ## 1. Create the project
 1. Go to https://console.firebase.google.com and sign in with a Google account.
-2. Click **Create a project**, name it `Rydehaven`, and turn Google Analytics **off**. Click **Create project**.
+2. Click **Create a project**, name it `EnduroKraft`, and turn Google Analytics **off**. Click **Create project**.
 
 ## 2. Turn on anonymous sign-in
 1. In the left menu: **Build › Authentication › Get started**.
@@ -19,7 +19,7 @@ and the security rules in `firebase-rules.json` check every message.
 
 ## 4. Get the web key
 1. Click the gear next to **Project Overview › Project settings**.
-2. Under **Your apps**, click the **</>** (web) button, name it `Rydehaven`, and click **Register app** (no hosting needed).
+2. Under **Your apps**, click the **</>** (web) button, name it `EnduroKraft`, and click **Register app** (no hosting needed).
 3. Copy the `apiKey` value shown.
 
 ## 5. Put the two values in the game

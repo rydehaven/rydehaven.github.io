@@ -1,10 +1,12 @@
-// Rydehaven desktop app (Electron). Serves the game from inside the app at app://rydehaven/ (a proper secure origin,
+// EnduroKraft desktop app (Electron). Serves the game from inside the app at app://rydehaven/ (a proper secure origin,
 // so Bluetooth and saved settings work), and shows our own Bluetooth device chooser.
 const { app, BrowserWindow, protocol, net, ipcMain, shell, Menu } = require('electron');
 const path = require('path');
 const { pathToFileURL } = require('url');
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }]);
+// keep using the save folder from when the app was called Rydehaven, so riders keep their profile, miles and garage
+app.setPath('userData', path.join(app.getPath('appData'), 'Rydehaven'));
 if (!app.requestSingleInstanceLock()) app.quit();
 
 const ROOT = app.getAppPath();                       // contains app/ and node_modules/
@@ -13,7 +15,7 @@ let win = null, btCallback = null;
 function createWindow() {
   win = new BrowserWindow({
     width: 1440, height: 900, minWidth: 900, minHeight: 600,
-    backgroundColor: '#0e1013', title: 'Rydehaven', show: false,
+    backgroundColor: '#0e1013', title: 'EnduroKraft', show: false,
     autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: false, backgroundThrottling: false },
   });

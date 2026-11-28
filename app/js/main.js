@@ -1,30 +1,30 @@
 // main.js — the shared ENGINE: start screen, then builds the chosen map (maps/*.js) and runs the ride.
 import * as THREE from 'three';
-import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm } from './world.js?v=76';
-import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=76';
-import { MAPS } from '../maps/index.js?v=76';
-import { buildForest } from './trees.js?v=76';
-import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=76';
-import { makeTerrainMaterial } from './terrainMaterial.js?v=76';
-import { buildWalls } from './walls.js?v=76';
-import { buildFinish, buildKomMarkers } from './finish.js?v=76';
-import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=76';
-import { makePauseMenu } from './pausemenu.js?v=76';
-import { makeRemote } from './remote.js?v=76';
-import { layoutHouses } from './housegen.js?v=76';
-import { buildHouses } from './houses.js?v=76';
-import { buildBike } from './bike.js?v=76';
-import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=76';
-import { showHome } from './home.js?v=76';
-import { loadRider } from './rider.js?v=76';
-import { RIDING_STYLES } from './riderpose.js?v=76';
-import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=76';
-import { trainer, setErg, setSim } from './trainer.js?v=76';
-import { initDevices } from './devices.js?v=76';
-import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=76';
-import { mi, mph, ft, ftStr, shortDist } from './units.js?v=76';
-import { getKit, paintById, addMeters } from './kits.js?v=76';
-import { heightScale } from './rider.js?v=76';
+import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm } from './world.js?v=77';
+import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=77';
+import { MAPS } from '../maps/index.js?v=77';
+import { buildForest } from './trees.js?v=77';
+import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=77';
+import { makeTerrainMaterial } from './terrainMaterial.js?v=77';
+import { buildWalls } from './walls.js?v=77';
+import { buildFinish, buildKomMarkers } from './finish.js?v=77';
+import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=77';
+import { makePauseMenu } from './pausemenu.js?v=77';
+import { makeRemote } from './remote.js?v=77';
+import { layoutHouses } from './housegen.js?v=77';
+import { buildHouses } from './houses.js?v=77';
+import { buildBike } from './bike.js?v=77';
+import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=77';
+import { showHome } from './home.js?v=77';
+import { loadRider } from './rider.js?v=77';
+import { RIDING_STYLES } from './riderpose.js?v=77';
+import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=77';
+import { trainer, setErg, setSim } from './trainer.js?v=77';
+import { initDevices } from './devices.js?v=77';
+import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=77';
+import { mi, mph, ft, ftStr, shortDist } from './units.js?v=77';
+import { getKit, paintById, addMeters } from './kits.js?v=77';
+import { heightScale } from './rider.js?v=77';
 
 const $ = (id) => document.getElementById(id);
 const status = (t) => { $('loading').textContent = t; };
@@ -51,7 +51,7 @@ const AUD = makeRideAudio();
 const sndLabel = () => { $('sndBtn').textContent = getSound().muted ? 'Sound: Off' : 'Sound: On'; };
 sndLabel(); $('sndBtn').onclick = () => { toggleMute(); sndLabel(); };
 // shown until a trainer is paired: power only comes from the trainer
-$('pairMsg').textContent = 'Rydehaven runs on your power. Wake your smart trainer, pair it, and start pedalling.';
+$('pairMsg').textContent = 'EnduroKraft runs on your power. Wake your smart trainer, pair it, and start pedalling.';
 let lastBeep = 0, lastLap = 0;
 $('mapsBtn').onclick = () => { location.hash = ''; };
 $('mapsBtn').textContent = 'Home';
@@ -73,7 +73,7 @@ renderer.domElement.addEventListener('webglcontextlost', (e) => {
   const q = $('qualHint'); q.hidden = false; q.firstChild.textContent = 'Your computer reset the 3D graphics. ';
   const btn = q.querySelector('button'); btn.textContent = 'Reload'; btn.onclick = () => location.reload();
 });
-if (renderer.getContext().isContextLost()) throw new Error('Your computer’s 3D graphics aren’t available right now. Close other programs that use 3D graphics, then restart Rydehaven.');
+if (renderer.getContext().isContextLost()) throw new Error('Your computer’s 3D graphics aren’t available right now. Close other programs that use 3D graphics, then restart EnduroKraft.');
 setAnisotropy(renderer.capabilities.getMaxAnisotropy());
 
 const scene = new THREE.Scene();
@@ -624,7 +624,7 @@ const MENU = makePauseMenu({
   sound: { get: getSound, set: (o) => { setSound(o); sndLabel(); } },
   leave: () => { location.hash = ''; },
 });
-// ---------- Rydehaven Remote: live stats to a phone, camera and emotes back ----------
+// ---------- EnduroKraft Remote: live stats to a phone, camera and emotes back ----------
 let remoteToasted = false;
 const EMOTES = { thumbs: '👍', party: '🎉', wave: '👋', fire: '🔥', strong: '💪', hands: '🙌' };
 const emoteEl = document.createElement('div'); emoteEl.id = 'emote'; emoteEl.hidden = true; document.body.appendChild(emoteEl);
@@ -659,7 +659,7 @@ function remoteState() {
       if (c.a === 'cam' && Number.isInteger(c.i) && c.i >= 0 && c.i < CAMS.length) setCam(c.i);
       if (c.a === 'emote') showEmote(c.k);
     },
-    onChange: () => { MENU.refreshRemote(); if (REMOTE && REMOTE.linked && !remoteToasted) { remoteToasted = true; MENU.notice('Phone linked: Rydehaven Remote is live'); } if (REMOTE && !REMOTE.linked) remoteToasted = false; },
+    onChange: () => { MENU.refreshRemote(); if (REMOTE && REMOTE.linked && !remoteToasted) { remoteToasted = true; MENU.notice('Phone linked: EnduroKraft Remote is live'); } if (REMOTE && !REMOTE.linked) remoteToasted = false; },
   });
 }
 $('pauseBtn').textContent = 'Menu';
