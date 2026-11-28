@@ -2,21 +2,21 @@
 // One 3D garage view (your rider pedaling on the chosen bike) moves between the Home and Garage pages.
 // Every Start button saves the choice and loads the ride (#courseId in the address).
 import * as THREE from 'three';
-import { buildBike } from './bike.js?v=77';
-import { loadRider } from './rider.js?v=77';
-import { BIKE_OPTIONS } from './bikegen.js?v=77';
-import { APP_NAME, getProfile, setProfile, getBikeChoice, setBikeChoice, bikeStats, getRideOptions, setRideOptions, WORKOUTS, workoutPlan, workoutMinutes, zoneColor, flag, COUNTRY_CODES, countryName } from './settings.js?v=77';
-import { raceSchedule, canJoin, JOIN_BEFORE_MIN, RACE_EVERY_MIN } from './races.js?v=77';
-import { HOST_EMAIL } from './races.js?v=77';
+import { buildBike } from './bike.js?v=78';
+import { loadRider } from './rider.js?v=78';
+import { BIKE_OPTIONS } from './bikegen.js?v=78';
+import { APP_NAME, getProfile, setProfile, getBikeChoice, setBikeChoice, bikeStats, getRideOptions, setRideOptions, WORKOUTS, workoutPlan, workoutMinutes, zoneColor, flag, COUNTRY_CODES, countryName } from './settings.js?v=78';
+import { raceSchedule, canJoin, JOIN_BEFORE_MIN, RACE_EVERY_MIN } from './races.js?v=78';
+import { HOST_EMAIL } from './races.js?v=78';
 const PROG_SPAN_MS = RACE_EVERY_MIN * 60000 - JOIN_BEFORE_MIN * 60000;   // the countdown bar fills between races
-import { getQualityName, setQualityName } from './quality.js?v=77';
-import { startMusic, stopMusic, playSfx, getSound, setSound } from './audio.js?v=77';
-import { WORLDS } from '../maps/index.js?v=77';
-import { KITS, PAINTS, paintById, getKit, setKit, isUnlocked, totalMiles } from './kits.js?v=77';
-import { routeThumb } from './thumbs.js?v=77';
-import { mi, ftStr, lb, kgFromLb, heightStr, cmFromFtIn, ftInFromCm, shortDist, MI } from './units.js?v=77';
-import { buildFactor, heightScale } from './rider.js?v=77';
-import { climbId, climbStats, efforts, paceTime, fmtClock, PACE_WKG } from './settings.js?v=77';
+import { getQualityName, setQualityName } from './quality.js?v=78';
+import { startMusic, stopMusic, playSfx, getSound, setSound } from './audio.js?v=78';
+import { WORLDS } from '../maps/index.js?v=78';
+import { KITS, PAINTS, paintById, getKit, setKit, isUnlocked, totalMiles } from './kits.js?v=78';
+import { routeThumb } from './thumbs.js?v=78';
+import { mi, ftStr, lb, kgFromLb, heightStr, cmFromFtIn, ftInFromCm, shortDist, MI } from './units.js?v=78';
+import { buildFactor, heightScale } from './rider.js?v=78';
+import { climbId, climbStats, efforts, paceTime, fmtClock, PACE_WKG } from './settings.js?v=78';
 
 const byId = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -161,7 +161,7 @@ export function showHome({ MAPS, buildRoute }) {
     const lo = Math.min(...ys), hi = Math.max(...ys), sp = Math.max(1, hi - lo);
     const pts = ys.map((y, j) => `${((j / N) * 600).toFixed(1)},${(150 - ((y - lo) / sp) * 118).toFixed(1)}`).join(' ');
     return `<svg class="kp" viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true">
-      <defs><linearGradient id="kpFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ff6ff" stop-opacity=".5"/><stop offset="1" stop-color="#2ec4b6" stop-opacity="0"/></linearGradient></defs>
+      <defs><linearGradient id="kpFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00c2ff" stop-opacity=".5"/><stop offset="1" stop-color="#1e90ff" stop-opacity="0"/></linearGradient></defs>
       <polygon points="0,160 ${pts} 600,160" fill="url(#kpFill)"/><polyline points="${pts}"/></svg>`;
   }
   function renderKoms() {

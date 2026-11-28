@@ -1,7 +1,7 @@
 // finish.js — race furniture: finish gantry with banner, painted finish line, crowd barriers
 // along the final straight, and the "flamme rouge" (red kite) 1 km from the line.
 import * as THREE from 'three';
-import { sampleRoute } from './world.js?v=77';
+import { sampleRoute } from './world.js?v=78';
 
 function bannerTexture(text, bg, fg) {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 128;
@@ -27,7 +27,7 @@ export function buildFinish({ scene, R, map }) {
   // finish gantry with banner (both faces)
   const g = new THREE.Group(), span = 2 * half + 2.4;
   for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.6, 7, 0.6), dark); p.position.set(sx * span / 2, 3.5, 0); g.add(p); }
-  const tex = bannerTexture('FINISH', '#2ec4b6', '#0f1b2d');
+  const tex = bannerTexture('FINISH', '#1e90ff', '#0f1b2d');
   const bar = new THREE.Mesh(new THREE.BoxGeometry(span + 0.6, 1.6, 0.5), [dark, dark, dark, dark, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 })]);
   bar.position.y = 6.4; g.add(bar);
   g.traverse((o) => { o.castShadow = true; });
@@ -50,7 +50,7 @@ export function buildFinish({ scene, R, map }) {
   for (const d of segs) for (const side of [-1, 1]) {
     const s = sampleRoute(R, d + unit / 2), rx = -s.fz, rz = s.fx, off = side * (half + 0.5);
     o.position.set(s.x + rx * off, s.y + 0.62, s.z + rz * off); o.rotation.set(0, Math.atan2(s.fx, s.fz), 0); o.updateMatrix();
-    panels.setMatrixAt(pi, o.matrix); panels.setColorAt(pi++, c.set(Math.floor((d + 1000) / unit) % 2 ? 0x2ec4b6 : 0x1b2230));
+    panels.setMatrixAt(pi, o.matrix); panels.setColorAt(pi++, c.set(Math.floor((d + 1000) / unit) % 2 ? 0x1e90ff : 0x1b2230));
     for (const e of [-1, 1]) {
       const fs = sampleRoute(R, d + unit / 2 + e * (unit / 2 - 0.25));
       o.position.set(fs.x + rx * off, fs.y + 0.04, fs.z + rz * off); o.updateMatrix(); feet.setMatrixAt(fi++, o.matrix);
@@ -78,7 +78,7 @@ function komBanner(title, sub) {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 256;
   const x = c.getContext('2d');
   x.fillStyle = '#0f1b2d'; x.fillRect(0, 0, 1024, 256);
-  x.fillStyle = '#2ec4b6'; x.fillRect(0, 0, 1024, 150);
+  x.fillStyle = '#1e90ff'; x.fillRect(0, 0, 1024, 150);
   x.textAlign = 'center'; x.textBaseline = 'middle';
   x.fillStyle = '#0f1b2d'; x.font = '900 112px "Barlow Condensed", Impact, "Arial Black", sans-serif'; x.fillText(title, 512, 80, 980);
   x.fillStyle = '#ffffff'; x.font = '800 66px "Barlow Condensed", Impact, "Arial Black", sans-serif'; x.fillText(sub.toUpperCase(), 512, 205, 980);
@@ -95,7 +95,7 @@ export function buildKomMarkers({ scene, R, map }) {
   const groups = [];
   for (const p of pts) { const g = groups[groups.length - 1]; if (g && p.d - g.d < 25) g.items.push(p); else groups.push({ d: p.d, items: [p] }); }
   const dark = new THREE.MeshStandardMaterial({ color: 0x1b2230, roughness: 0.5 });
-  const teal = new THREE.MeshStandardMaterial({ color: 0x2ec4b6, roughness: 0.55 });
+  const teal = new THREE.MeshStandardMaterial({ color: 0x1e90ff, roughness: 0.55 });
   for (const g of groups) {
     const near0 = Math.min(g.d, L - g.d) < 30;                // keep clear of the main start/finish arch
     const d = near0 ? (g.d < L / 2 ? 30 : L - 30) : g.d;

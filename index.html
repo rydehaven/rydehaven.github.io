@@ -16,22 +16,22 @@
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* Same look as the game: deep navy, teal and electric cyan, Rajdhani headlines, cut corners. */
-:root{color-scheme:dark;--bg:#050b17;--bg2:#08132a;--panel:rgba(12,28,52,.72);--ink:#eaf6ff;--dim:#93a9bd;--line:rgba(95,246,255,.16);--edge:rgba(95,246,255,.38);
-  --teal:#2ec4b6;--cy:#5ff6ff;--dark:#03101c;--cut:14px}
+:root{color-scheme:dark;--bg:#050b17;--bg2:#08132a;--panel:rgba(12,28,52,.72);--ink:#eaf6ff;--dim:#93a9bd;--line:rgba(0,194,255,.16);--edge:rgba(0,194,255,.38);
+  --teal:#1e90ff;--cy:#00c2ff;--dark:#03101c;--cut:14px}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:76px}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 'Space Grotesk',system-ui,sans-serif;overflow-x:clip}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
-  background:radial-gradient(60% 50% at 80% 0%,rgba(46,196,182,.14),transparent 70%),radial-gradient(50% 40% at 0% 60%,rgba(95,246,255,.07),transparent 70%)}
+  background:radial-gradient(60% 50% at 80% 0%,rgba(30,144,255,.14),transparent 70%),radial-gradient(50% 40% at 0% 60%,rgba(0,194,255,.07),transparent 70%)}
 main,nav,footer{position:relative;z-index:1}
 a{color:inherit}
 h1,h2,h3{font-family:Rajdhani,sans-serif;line-height:1;margin:0;text-wrap:balance;letter-spacing:.02em}
 .wrap{max-width:1200px;margin:0 auto;padding:0 max(4vw,16px)}
 .cut{clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut))}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 28px;border:1px solid var(--edge);
-  font:700 19px Rajdhani,sans-serif;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;cursor:pointer;color:var(--ink);background:rgba(95,246,255,.06);
+  font:700 19px Rajdhani,sans-serif;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;cursor:pointer;color:var(--ink);background:rgba(0,194,255,.06);
   clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);transition:background .15s,transform .15s}
-.btn:hover{background:rgba(95,246,255,.14)}
+.btn:hover{background:rgba(0,194,255,.14)}
 .btn.primary{background:linear-gradient(90deg,var(--teal),var(--cy));border-color:transparent;color:var(--dark)}
 .btn.primary:hover{transform:translateY(-1px);filter:brightness(1.08)}
 .btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -40,9 +40,10 @@ h1,h2,h3{font-family:Rajdhani,sans-serif;line-height:1;margin:0;text-wrap:balanc
 nav.top{position:sticky;top:0;z-index:10;background:rgba(5,11,23,.84);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 nav.top .wrap{display:flex;align-items:center;gap:22px;min-height:64px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none}
-.brand .mark{width:36px;height:36px;flex:none}
+.brand .mark{width:62px;height:27px;flex:none}
 .wordmark{font:700 26px/1 Rajdhani,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#fff}
 .wordmark span{color:var(--cy)}
+.wordmark,.wm{font-style:italic;font-weight:800}.wordmark span,.wm span{color:#1e90ff;font-weight:800}
 .links{display:flex;gap:4px;margin-left:auto}
 .links a{padding:10px 12px;text-decoration:none;color:var(--dim);font:700 16px Rajdhani,sans-serif;letter-spacing:.14em;text-transform:uppercase}
 .links a:hover{color:var(--cy)}
@@ -57,13 +58,13 @@ nav.top .btn{min-height:44px;padding:0 18px;font-size:16px}
 .cta{display:flex;flex-wrap:wrap;gap:12px}
 .fine{margin-top:18px;color:var(--dim);font-size:14px;letter-spacing:.02em}
 /* hero art: the ride screen, drawn in code */
-.hud{position:relative;padding:22px;background:linear-gradient(160deg,rgba(14,34,62,.9),rgba(5,12,26,.9));border:1px solid var(--edge);box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 60px rgba(46,196,182,.12) inset;--cut:22px}
+.hud{position:relative;padding:22px;background:linear-gradient(160deg,rgba(14,34,62,.9),rgba(5,12,26,.9));border:1px solid var(--edge);box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 60px rgba(30,144,255,.12) inset;--cut:22px}
 .hud-top{display:flex;align-items:flex-end;gap:22px;flex-wrap:wrap}
-.pow b{display:block;font:700 clamp(64px,8vw,96px)/.9 Rajdhani,sans-serif;color:#fff;text-shadow:0 0 24px rgba(95,246,255,.45)}
+.pow b{display:block;font:700 clamp(64px,8vw,96px)/.9 Rajdhani,sans-serif;color:#fff;text-shadow:0 0 24px rgba(0,194,255,.45)}
 .pow small,.met small{font:700 12px Rajdhani,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--cy)}
 .mets{display:grid;grid-template-columns:repeat(3,auto);gap:4px 22px;padding-bottom:8px}
 .met b{display:block;font:700 30px/1 Rajdhani,sans-serif;color:#fff}
-.kom{margin-top:18px;padding:12px 14px;background:rgba(95,246,255,.07);border:1px solid var(--line);--cut:10px}
+.kom{margin-top:18px;padding:12px 14px;background:rgba(0,194,255,.07);border:1px solid var(--line);--cut:10px}
 .kom-h{display:flex;justify-content:space-between;font:700 14px Rajdhani,sans-serif;letter-spacing:.16em;text-transform:uppercase}
 .kom-h span{color:var(--cy)}
 .bar{height:6px;margin:10px 0 6px;background:rgba(255,255,255,.08)}
@@ -83,7 +84,7 @@ section.alt{background:linear-gradient(180deg,rgba(8,19,42,.7),rgba(8,19,42,.35)
 .panel{background:var(--panel);border:1px solid var(--line)}
 .feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .feat{padding:26px 24px;display:flex;flex-direction:column;gap:10px}
-.feat svg{width:34px;height:34px;fill:none;stroke:var(--cy);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px rgba(95,246,255,.5))}
+.feat svg{width:34px;height:34px;fill:none;stroke:var(--cy);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px rgba(0,194,255,.5))}
 .feat h3{font-size:26px;text-transform:uppercase}
 .feat p{margin:0;color:var(--dim);font-size:15.5px}
 /* races */
@@ -125,7 +126,7 @@ table.dev{width:100%;border-collapse:collapse;font-size:16px}
 .yes{color:var(--cy);font-weight:700}.soon{color:#ffd27a}
 /* download */
 .dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:start}
-.dl-card{padding:30px;background:linear-gradient(160deg,rgba(46,196,182,.16),rgba(95,246,255,.03));border:1px solid var(--edge);--cut:20px}
+.dl-card{padding:30px;background:linear-gradient(160deg,rgba(30,144,255,.16),rgba(0,194,255,.03));border:1px solid var(--edge);--cut:20px}
 .dl-card h3{font-size:36px;text-transform:uppercase;margin-bottom:8px}
 .dl-card p{color:var(--dim);margin:0 0 20px}
 .dl-card .btn{width:100%}
@@ -158,18 +159,18 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
 .comp-list li{display:grid;gap:2px;padding-left:18px;border-left:2px solid var(--cy)}
 .comp-list b{font:700 20px Rajdhani,sans-serif;letter-spacing:.06em;text-transform:uppercase}
 .comp-list span{color:var(--dim);font-size:15px}
-.phone{justify-self:center;width:min(300px,100%);padding:16px 14px 0;border:2px solid var(--edge);border-radius:34px;background:linear-gradient(170deg,#0b1a33,#050b17);box-shadow:0 30px 70px rgba(0,0,0,.55),0 0 50px rgba(46,196,182,.14);display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.phone{justify-self:center;width:min(300px,100%);padding:16px 14px 0;border:2px solid var(--edge);border-radius:34px;background:linear-gradient(170deg,#0b1a33,#050b17);box-shadow:0 30px 70px rgba(0,0,0,.55),0 0 50px rgba(30,144,255,.14);display:flex;flex-direction:column;gap:10px;overflow:hidden}
 .ph-top{font:700 12px Rajdhani,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--cy);padding:6px 4px 0}
-.ph-card{display:flex;flex-direction:column;gap:2px;padding:14px;background:linear-gradient(160deg,rgba(46,196,182,.2),rgba(12,28,52,.9));border:1px solid var(--edge);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.ph-card{display:flex;flex-direction:column;gap:2px;padding:14px;background:linear-gradient(160deg,rgba(30,144,255,.2),rgba(12,28,52,.9));border:1px solid var(--edge);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
 .ph-card i{align-self:flex-start;font:700 10.5px Rajdhani,sans-serif;font-style:normal;letter-spacing:.18em;text-transform:uppercase;background:var(--cy);color:var(--dark);padding:2px 6px;margin-bottom:6px}
 .ph-card b{font:700 22px/1 Rajdhani,sans-serif;text-transform:uppercase}
 .ph-card small{color:var(--dim);font-size:12px}
-.ph-card strong{font:700 30px/1 Rajdhani,sans-serif;margin-top:8px;text-shadow:0 0 14px rgba(95,246,255,.45)}
+.ph-card strong{font:700 30px/1 Rajdhani,sans-serif;margin-top:8px;text-shadow:0 0 14px rgba(0,194,255,.45)}
 .ph-card em{font-style:normal;color:var(--dim);font-size:11.5px}
 .ph-btn{margin-top:10px;text-align:center;padding:9px;background:linear-gradient(90deg,var(--teal),var(--cy));color:var(--dark);font:700 13px Rajdhani,sans-serif;letter-spacing:.12em;text-transform:uppercase}
-.ph-msg{align-self:flex-start;max-width:85%;padding:6px 10px;background:rgba(95,246,255,.07);border:1px solid rgba(95,246,255,.14);font-size:13px}
+.ph-msg{align-self:flex-start;max-width:85%;padding:6px 10px;background:rgba(0,194,255,.07);border:1px solid rgba(0,194,255,.14);font-size:13px}
 .ph-msg b{display:block;color:var(--cy);font-size:12px}
-.ph-msg.me{align-self:flex-end;background:rgba(46,196,182,.16)}
+.ph-msg.me{align-self:flex-end;background:rgba(30,144,255,.16)}
 .ph-stats{display:flex;gap:14px;margin-top:8px;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.1em}.ph-stats b{display:block;font:700 22px/1 Rajdhani,sans-serif;color:#fff;letter-spacing:0}
 .ph-map{display:block;width:100%;height:auto;background:rgba(0,0,0,.3)}
 .ph-emo{display:flex;justify-content:space-between;font-size:22px}
@@ -185,7 +186,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
 .help ol b{color:var(--ink)}
 .cmd{display:flex;align-items:center;gap:8px;margin-top:8px;padding:10px 12px;background:rgba(0,0,0,.45);border:1px solid var(--line)}
 .cmd code{flex:1;font:14px ui-monospace,Menlo,monospace;color:#7dffb0;overflow-wrap:anywhere}
-.copy{flex:none;min-height:36px;padding:0 14px;border:1px solid var(--edge);background:rgba(95,246,255,.08);color:var(--cy);font:700 14px Rajdhani,sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+.copy{flex:none;min-height:36px;padding:0 14px;border:1px solid var(--edge);background:rgba(0,194,255,.08);color:var(--cy);font:700 14px Rajdhani,sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
 .help-win{margin:18px 0 0;color:var(--dim);font-size:15.5px}.help-win b{color:var(--ink)}
 details p a,.help-win a,.steps a{color:var(--cy)}
 @media(max-width:980px){.help-grid{grid-template-columns:1fr}}
@@ -200,7 +201,7 @@ details p a,.help-win a,.steps a{color:var(--cy)}
 }
 @media(max-width:640px){
   .wordmark{font-size:20px;letter-spacing:.06em}
-  .brand .mark{width:30px;height:30px}
+  .brand .mark{width:50px;height:22px}
   nav.top .wrap{gap:10px}
   nav.top .btn{padding:0 12px;font-size:14px;letter-spacing:.1em}
   .feats,.courses,.garage{grid-template-columns:1fr}
@@ -217,7 +218,7 @@ details p a,.help-win a,.steps a{color:var(--cy)}
 <body>
 <nav class="top" aria-label="Main">
   <div class="wrap">
-    <a class="brand" href="./" aria-label="EnduroKraft home"><svg class="mark" viewBox="2 2 116 116" aria-hidden="true"><defs><clipPath id="rhc"><circle cx="60" cy="60" r="46"/></clipPath></defs><circle cx="60" cy="60" r="46" fill="#1B2D47"/><g clip-path="url(#rhc)"><circle cx="60" cy="60" r="17" fill="#FF8A3D"/><path d="M0 74 Q30 54 60 70 T120 62 V120 H0 Z" fill="#2EC4B6"/><path d="M0 92 Q40 72 80 86 T120 80 V120 H0 Z" fill="#0E7C74"/><path d="M50 122 C54 104 72 98 64 82" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/></g><circle cx="60" cy="60" r="51" fill="none" stroke="#FFFFFF" stroke-width="8"/></svg><span class="wordmark">Enduro<span>Kraft</span></span></a>
+    <a class="brand" href="./" aria-label="EnduroKraft home"><svg class="mark" viewBox="365 215 800 345" aria-hidden="true"><defs><linearGradient id="ekg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00c8ff"/><stop offset="1" stop-color="#0a6cff"/></linearGradient></defs><polygon fill="#f5f5f5" points="575,251 878,251 808,311 523,311"/><polygon fill="#f5f5f5" points="497,353 765,353 697,411 540,411 510,455 693,455 716,512 373,512"/><polygon fill="url(#ekg)" points="693,455 1005,222 1153,222 927,377 1153,549 975,549 838,420 716,512"/></svg><span class="wordmark">Enduro<span>Kraft</span></span></a>
     <div class="links"><a href="#features">Features</a><a href="#races">Races</a><a href="#courses">Courses</a><a href="#remote">Remote</a><a href="#devices">Devices</a><a href="#faq">FAQ</a></div>
     <a class="btn primary" href="#download">Download</a>
   </div>
@@ -250,7 +251,7 @@ details p a,.help-win a,.steps a{color:var(--cy)}
         <div class="bar"><i></i></div>
         <p>Your best 4:12 · you're <b>6 s ahead</b></p>
       </div>
-      <svg class="prof-hud" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ff6ff" stop-opacity=".35"/><stop offset="1" stop-color="#2ec4b6" stop-opacity="0"/></linearGradient></defs>
+      <svg class="prof-hud" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00c2ff" stop-opacity=".35"/><stop offset="1" stop-color="#1e90ff" stop-opacity="0"/></linearGradient></defs>
         <path class="f" d="M0 112 L40 110 L80 104 L110 80 L130 46 L150 40 L170 42 L200 70 L240 96 L330 100 L350 70 L366 38 L380 50 L420 86 L470 88 L496 66 L512 36 L524 16 L540 40 L570 92 L600 108 L600 120 L0 120Z"/>
         <path class="l" d="M0 112 L40 110 L80 104 L110 80 L130 46 L150 40 L170 42 L200 70 L240 96 L330 100 L350 70 L366 38 L380 50 L420 86 L470 88 L496 66 L512 36 L524 16 L540 40 L570 92 L600 108"/>
         <circle cx="508" cy="42" r="6"/></svg>
@@ -295,7 +296,7 @@ details p a,.help-win a,.steps a{color:var(--cy)}
 
 <section class="band" id="courses">
   <div class="wrap">
-    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ff6ff" stop-opacity=".85"/><stop offset="1" stop-color="#2ec4b6" stop-opacity=".25"/></linearGradient></defs></svg>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00c2ff" stop-opacity=".85"/><stop offset="1" stop-color="#1e90ff" stop-opacity=".25"/></linearGradient></defs></svg>
     <div class="kicker">Courses</div>
     <h2>Three roads to start</h2>
     <p class="sub">A punchy race circuit, a hairpin climb under snowy peaks and rolling farm roads. More routes are coming.</p>
@@ -345,7 +346,7 @@ details p a,.help-win a,.steps a{color:var(--cy)}
       <div class="ph-card"><b style="font-size:54px;line-height:.9">258</b><small>Watts · 3.5 W/kg</small>
         <div class="ph-stats"><span><b>20.6</b>mph</span><span><b>151</b>bpm</span><span><b>90</b>rpm</span></div></div>
       <div class="ph-card"><i>Race</i><b>The Wall Race</b><small>Lap 1/1 · 8.4 mi to go</small></div>
-      <svg class="ph-map" viewBox="-40 -40 1080 760"><path d="M100 300 C100 80 400 20 600 40 C900 60 1000 200 960 360 C920 560 700 680 480 660 C220 640 100 520 100 300Z" fill="none" stroke="#5ff6ff" stroke-width="16"/><path d="M180 160 C260 90 360 60 460 44" fill="none" stroke="#ffd27a" stroke-width="22" stroke-linecap="round"/><circle cx="960" cy="360" r="34" fill="#fff" stroke="#5ff6ff" stroke-width="14"/></svg>
+      <svg class="ph-map" viewBox="-40 -40 1080 760"><path d="M100 300 C100 80 400 20 600 40 C900 60 1000 200 960 360 C920 560 700 680 480 660 C220 640 100 520 100 300Z" fill="none" stroke="#00c2ff" stroke-width="16"/><path d="M180 160 C260 90 360 60 460 44" fill="none" stroke="#ffd27a" stroke-width="22" stroke-linecap="round"/><circle cx="960" cy="360" r="34" fill="#fff" stroke="#00c2ff" stroke-width="14"/></svg>
       <div class="ph-emo"><span>👍</span><span>🎉</span><span>👋</span><span>🔥</span><span>💪</span><span>🙌</span></div>
       <div class="ph-tabs"><span class="on">Ride</span><span>Races</span><span>Chat</span><span>You</span></div>
     </div>

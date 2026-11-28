@@ -1,30 +1,30 @@
 // main.js — the shared ENGINE: start screen, then builds the chosen map (maps/*.js) and runs the ride.
 import * as THREE from 'three';
-import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm } from './world.js?v=77';
-import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=77';
-import { MAPS } from '../maps/index.js?v=77';
-import { buildForest } from './trees.js?v=77';
-import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=77';
-import { makeTerrainMaterial } from './terrainMaterial.js?v=77';
-import { buildWalls } from './walls.js?v=77';
-import { buildFinish, buildKomMarkers } from './finish.js?v=77';
-import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=77';
-import { makePauseMenu } from './pausemenu.js?v=77';
-import { makeRemote } from './remote.js?v=77';
-import { layoutHouses } from './housegen.js?v=77';
-import { buildHouses } from './houses.js?v=77';
-import { buildBike } from './bike.js?v=77';
-import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=77';
-import { showHome } from './home.js?v=77';
-import { loadRider } from './rider.js?v=77';
-import { RIDING_STYLES } from './riderpose.js?v=77';
-import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=77';
-import { trainer, setErg, setSim } from './trainer.js?v=77';
-import { initDevices } from './devices.js?v=77';
-import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=77';
-import { mi, mph, ft, ftStr, shortDist } from './units.js?v=77';
-import { getKit, paintById, addMeters } from './kits.js?v=77';
-import { heightScale } from './rider.js?v=77';
+import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm } from './world.js?v=78';
+import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=78';
+import { MAPS } from '../maps/index.js?v=78';
+import { buildForest } from './trees.js?v=78';
+import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=78';
+import { makeTerrainMaterial } from './terrainMaterial.js?v=78';
+import { buildWalls } from './walls.js?v=78';
+import { buildFinish, buildKomMarkers } from './finish.js?v=78';
+import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=78';
+import { makePauseMenu } from './pausemenu.js?v=78';
+import { makeRemote } from './remote.js?v=78';
+import { layoutHouses } from './housegen.js?v=78';
+import { buildHouses } from './houses.js?v=78';
+import { buildBike } from './bike.js?v=78';
+import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=78';
+import { showHome } from './home.js?v=78';
+import { loadRider } from './rider.js?v=78';
+import { RIDING_STYLES } from './riderpose.js?v=78';
+import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=78';
+import { trainer, setErg, setSim } from './trainer.js?v=78';
+import { initDevices } from './devices.js?v=78';
+import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=78';
+import { mi, mph, ft, ftStr, shortDist } from './units.js?v=78';
+import { getKit, paintById, addMeters } from './kits.js?v=78';
+import { heightScale } from './rider.js?v=78';
 
 const $ = (id) => document.getElementById(id);
 const status = (t) => { $('loading').textContent = t; };
@@ -248,7 +248,7 @@ buildWalls({ scene, R, T, map: MAP, lib: TEXLIB, loadSlot: loadSlotFromConfig, a
 try { buildKomMarkers({ scene, R, map: MAP }); } catch (e) { console.warn('kom markers', e); }
 if (MAP.finish) buildFinish({ scene, R, map: MAP });
 else {
-  const s0 = sampleRoute(R, 0), rx = -s0.fz, rz = s0.fx, mat = new THREE.MeshStandardMaterial({ color: 0x2ec4b6, roughness: 0.6 });
+  const s0 = sampleRoute(R, 0), rx = -s0.fz, rz = s0.fx, mat = new THREE.MeshStandardMaterial({ color: 0x1e90ff, roughness: 0.6 });
   const g = new THREE.Group();
   for (const side of [-1, 1]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.4, 6, 0.4), mat); post.position.set(side * (RH + 1.5), 3, 0); g.add(post); }
   const bar = new THREE.Mesh(new THREE.BoxGeometry(2 * RH + 3.4, 1.1, 0.3), new THREE.MeshStandardMaterial({ color: 0x18181c })); bar.position.y = 6; g.add(bar);
