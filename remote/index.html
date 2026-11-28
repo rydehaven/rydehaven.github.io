@@ -239,7 +239,9 @@ function drawRide() {
   const met = (v, u, on = true) => `<div class="met${on ? '' : ' off'}"><b>${v}</b><span class="lbl">${u}</span></div>`;
   let race = '', kom = '';
   if (s && s.race) { const R = s.race;
-    race = `<div class="panel2 cut"><h3>${esc(R.n)}<span>${R.fin ? 'Finished' : 'Race'}</span></h3><div class="racegrid">
+    const ord = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+    const place = R.pl && R.of > 1 ? `${ord(R.pl)} of ${R.of}` : '';
+    race = `<div class="panel2 cut"><h3>${esc(R.n)}<span>${R.fin ? 'Finished' + (place ? ' · ' + place : '') : place || 'Race'}</span></h3><div class="racegrid">
       <div><b>${R.fin ? clock(R.ft ?? s.el) : clock(s.el)}</b><span class="lbl">${R.fin ? 'Your time' : 'Race clock'}</span></div>
       <div><b>${R.lap}/${R.laps}</b><span class="lbl">Lap</span></div>
       <div><b>${mi(R.tg)}</b><span class="lbl">mi to go</span></div></div></div>`; }

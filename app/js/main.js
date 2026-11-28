@@ -1,30 +1,31 @@
 // main.js — the shared ENGINE: start screen, then builds the chosen map (maps/*.js) and runs the ride.
 import * as THREE from 'three';
-import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm } from './world.js?v=81';
-import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=81';
-import { MAPS } from '../maps/index.js?v=81';
-import { buildForest } from './trees.js?v=81';
-import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=81';
-import { makeTerrainMaterial } from './terrainMaterial.js?v=81';
-import { buildWalls } from './walls.js?v=81';
-import { buildFinish, buildKomMarkers } from './finish.js?v=81';
-import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=81';
-import { makePauseMenu } from './pausemenu.js?v=81';
-import { makeRemote } from './remote.js?v=81';
-import { layoutHouses } from './housegen.js?v=81';
-import { buildHouses } from './houses.js?v=81';
-import { buildBike } from './bike.js?v=81';
-import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=81';
-import { showHome } from './home.js?v=81';
-import { loadRider } from './rider.js?v=81';
-import { RIDING_STYLES } from './riderpose.js?v=81';
-import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=81';
-import { trainer, setErg, setSim } from './trainer.js?v=81';
-import { initDevices } from './devices.js?v=81';
-import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=81';
-import { mi, mph, ft, ftStr, shortDist } from './units.js?v=81';
-import { getKit, paintById, addMeters } from './kits.js?v=81';
-import { heightScale } from './rider.js?v=81';
+import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm } from './world.js?v=82';
+import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=82';
+import { MAPS } from '../maps/index.js?v=82';
+import { buildForest } from './trees.js?v=82';
+import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=82';
+import { makeTerrainMaterial } from './terrainMaterial.js?v=82';
+import { buildWalls } from './walls.js?v=82';
+import { buildFinish, buildKomMarkers } from './finish.js?v=82';
+import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=82';
+import { makePauseMenu } from './pausemenu.js?v=82';
+import { makeRemote } from './remote.js?v=82';
+import { makeNet, NET_MAX } from './net.js?v=82';
+import { layoutHouses } from './housegen.js?v=82';
+import { buildHouses } from './houses.js?v=82';
+import { buildBike } from './bike.js?v=82';
+import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=82';
+import { showHome } from './home.js?v=82';
+import { loadRider } from './rider.js?v=82';
+import { RIDING_STYLES } from './riderpose.js?v=82';
+import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=82';
+import { trainer, setErg, setSim } from './trainer.js?v=82';
+import { initDevices } from './devices.js?v=82';
+import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=82';
+import { mi, mph, ft, ftStr, shortDist } from './units.js?v=82';
+import { getKit, paintById, addMeters } from './kits.js?v=82';
+import { heightScale } from './rider.js?v=82';
 
 const $ = (id) => document.getElementById(id);
 const status = (t) => { $('loading').textContent = t; };
@@ -289,9 +290,18 @@ let preRace = !!(RACE_CFG && RACE_CFG.start && RACE_CFG.start > Date.now()), rol
 const LATE = RACE_CFG && RACE_CFG.start && !preRace ? Math.max(0, Math.min(90, (Date.now() - RACE_CFG.start) / 1000)) : 0;
 if (LATE) ride.t = LATE;                                                         // joined after the gun: the race clock is already running
 ride.finishT = null;
-// the race field. No computer riders: until real riders can join online, you ride the race on your own.
-// (field.js still draws other riders, ready for when online racing arrives)
-const FIELD = null;
+// riding together online: in races and free rides you see the other riders on your route (no computer riders)
+let GRID_D = 0, netFullShown = false;
+const NET = OPTS.mode === 'workout' ? null : makeNet({
+  R, mode: RACE_CFG ? 'race' : 'free', course: MAP.id, raceStart: RACE_CFG ? RACE_CFG.start : 0, lapLen: R.length, roadHalf: WORLD.roadHalf,
+  me: { n: (PROFILE.name || '').trim() || 'Rider', c: PROFILE.country || '', k: getKit().id, pt: paintById(BIKE_CHOICE.color).color, fr: BIKE_CHOICE.frame, wh: BIKE_CHOICE.wheels, cm: PROFILE.cm },
+  scene, sampleRoute, placeOnRoad, buildBike, loadRider, anisotropy: renderer.capabilities.getMaxAnisotropy(),
+  onChange: () => {
+    const on = NET && NET.state === 'live' && (RACE_CFG || NET.count > 0); $('raceBoard').hidden = !on;
+    if (NET && NET.state === 'full' && !netFullShown) { netFullShown = true; banner('This race is full', `${NET_MAX} riders are already in. You'll ride it on your own.`); }
+  },
+});
+
 function raceCountdown() {
   const left = (RACE_CFG.start - Date.now()) / 1000, b = $('finishBanner');
   if (left > 0) {
@@ -299,7 +309,7 @@ function raceCountdown() {
     b.querySelector('b').textContent = left > 10 ? fmtTime(Math.ceil(left)) : String(Math.ceil(left));
     b.querySelector('span').textContent = `${RACE_CFG.name} starts in`; b.hidden = false; return true;
   }
-  preRace = false; rolling = false; ride.t = 0; ride.d = 0; ride.E = 0; komJump = true; playSfx('go'); banner('GO!', `${RACE_CFG.name} · ${RACE_CFG.laps} ${RACE_CFG.laps === 1 ? 'lap' : 'laps'}`);
+  preRace = false; rolling = false; ride.t = 0; ride.d = GRID_D; ride.E = 0; komJump = true; playSfx('go'); banner('GO!', `${RACE_CFG.name} · ${RACE_CFG.laps} ${RACE_CFG.laps === 1 ? 'lap' : 'laps'}`);
   return false;
 }
 // FTP auto-detection: best 20-minute average power, x 0.95, raises the estimate
@@ -365,7 +375,8 @@ function step(dt) {
   const s = sampleRoute(R, ride.d), th = Math.atan(s.grade);
   if (preRace && raceCountdown()) { ride.v = 0; bike.update(dt, 0, false); if (riderBody) riderBody.update(bike.crank, ride.t); return s; }
   trackFtp(dt);
-  ride.draft = FIELD ? FIELD.draftFor(ride.d, ride.lane) : 0;                  // sitting on a wheel saves up to a third of your drag
+  ride.draft = NET ? NET.draftFor(ride.d, ride.lane) : 0;                      // sitting on a wheel saves up to a third of your drag
+  if (NET) ride.lane = NET.steer(dt, ride);                                      // hold your line, move over rather than ride into someone
   const F = ride.mass * 9.81 * (ride.Crr * Math.cos(th) + Math.sin(th)) + 0.5 * 1.225 * ride.CdA * (1 - ride.draft) * ride.v * ride.v;
   if (WK && !WK.done) {
     if (ride.mt >= WK.total) { WK.done = true; banner('Workout complete', `${WK.name} · ${fmtTime(WK.total)}`); }
@@ -393,33 +404,44 @@ function banner(title, sub) {
 let sndCrank = 0, sndRpm = 0;                                                    // cadence for the pedalling sound
 function showFinish() {
   playSfx('finish');
-  if (!FIELD) { banner('Finished!', `${RACE_CFG.name} · ${mi(RACE_TOTAL)} mi in ${fmtTime(ride.finishT ?? ride.t)}`); return; }
-  const place = FIELD.standings(playerState()).findIndex((r) => r.me) + 1;
+  const myWk = (ride.finishE ?? ride.E) / Math.max(1, ride.finishT ?? ride.t) / PROFILE.kg;
+  if (NET) NET.finish(ride.finishT ?? ride.t, myWk);
+  if (!NET || NET.state !== 'live') { banner('Finished!', `${RACE_CFG.name} · ${mi(RACE_TOTAL)} mi in ${fmtTime(ride.finishT ?? ride.t)}`); return; }
+  const place = NET.standings(playerState()).findIndex((r) => r.me) + 1;
   banner(place === 1 ? 'You won!' : `${ordinal(place)} place`, `${RACE_CFG.name} · ${fmtTime(ride.finishT ?? ride.t)}`);
   setTimeout(() => { $('results').hidden = false; drawResults(); }, 2500);
 }
 const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
-const playerState = () => ({ d: ride.d, lane: ride.lane, v: ride.v, finishT: ride.finishT, E: ride.E, finishE: ride.finishE });
+const playerState = () => ({ d: ride.d, lane: ride.lane, v: ride.v, pd: ride.P > 5 && !preRace, finishT: ride.finishT, E: ride.E, finishE: ride.finishE,
+  wk: ride.finishT !== null ? +((ride.finishE ?? ride.E) / Math.max(1, ride.finishT) / PROFILE.kg).toFixed(1) : null });
 const escH = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const flagE = (cc) => (/^[A-Z]{2}$/.test(cc || '') ? String.fromCodePoint(...[...cc].map((c) => 0x1f1a5 + c.charCodeAt(0))) : '');
 function drawResults() {
-  if ($('results').hidden || !FIELD) return;
-  const st = FIELD.standings(playerState()), me = st.findIndex((r) => r.me) + 1;
+  if ($('results').hidden || !NET || NET.state !== 'live') return;
+  const st = NET.standings(playerState()), me = st.findIndex((r) => r.me) + 1;
   $('resTitle').innerHTML = me === 1 ? 'Winner! <span>1st</span>' : `You finished <span>${ordinal(me)}</span>`;
   $('resSub').textContent = `${RACE_CFG.name} · ${mi(RACE_TOTAL)} mi · ${st.length} riders`;
   const winT = st[0].finishT;
   $('resRows').innerHTML = st.map((r, i) => {
     const t = r.finishT !== null ? (i === 0 ? fmtTime(r.finishT) : '+' + fmtTime(r.finishT - winT)) : `${mi(Math.max(0, RACE_TOTAL - r.d), 1)} mi to go`;
-    const wk = r.finishT !== null ? (r.E / Math.max(1, r.finishT) / (r.me ? PROFILE.kg : r.kg)).toFixed(1) : '';
-    return `<tr class="${r.me ? 'me' : ''}"><td>${i + 1}</td><td>${flagE(r.cc)} ${escH(r.name)}</td><td>${t}</td><td>${wk}</td></tr>`;
+    const wk = r.finishT !== null && r.wk !== null && r.wk !== undefined ? Number(r.wk).toFixed(1) : '';
+    return `<tr class="${r.me ? 'me' : ''}"><td>${i + 1}</td><td>${flagE(r.cc)} ${escH(r.me ? 'You' : r.name)}</td><td>${t}</td><td>${wk}</td></tr>`;
   }).join('');
 }
 $('resRide').onclick = () => { $('results').hidden = true; };
 $('resHome').onclick = () => { location.hash = ''; };
 // live positions: you, the leaders, and the riders right around you, with time gaps
 function drawBoard() {
-  if (!FIELD) return;
-  const st = FIELD.standings(playerState()), mi0 = st.findIndex((r) => r.me), v = Math.max(3, ride.v);
+  if (!NET || NET.state !== 'live' || $('raceBoard').hidden) return;
+  if (!RACE_CFG) {                                                               // free ride: the riders around you
+    const near = NET.nearby(playerState(), 6);
+    $('rbPos').textContent = String(NET.count); $('rbOf').textContent = ride.draft > 0.12 ? 'In the draft' : NET.count === 1 ? 'Rider here' : 'Riders here';
+    $('rbRows').innerHTML = near.map((r) => { const a = Math.abs(r.gap), d = a < 1000 ? Math.round(a * 3.28084) + ' ft' : mi(a, 1) + ' mi';
+      return `<div class="rb-row"><em>${r.gap >= 0 ? '▲' : '▼'}</em><span>${flagE(r.cc)} ${escH(r.name)}</span><s>${d}</s></div>`; }).join('');
+    const hb = $('hud').getBoundingClientRect(); if (innerWidth > 700) $('raceBoard').style.top = Math.round(hb.bottom + 10) + 'px';
+    return;
+  }
+  const st = NET.standings(playerState()), mi0 = st.findIndex((r) => r.me), v = Math.max(3, ride.v);
   $('rbPos').textContent = `${mi0 + 1}/${st.length}`; $('rbOf').textContent = preRace ? 'On the grid' : ride.draft > 0.12 ? 'In the draft' : 'Position';
   const show = new Set([0, 1, 2, mi0 - 2, mi0 - 1, mi0, mi0 + 1, mi0 + 2].filter((i) => i >= 0 && i < st.length));
   let html = '', last = -1;
@@ -432,7 +454,7 @@ function drawBoard() {
   $('rbRows').innerHTML = html;
   const hb = $('hud').getBoundingClientRect(); if (innerWidth > 700) $('raceBoard').style.top = Math.round(hb.bottom + 10) + 'px';
 }
-if (FIELD) $('raceBoard').hidden = false;
+$('raceBoard').hidden = true;
 
 // ---------- camera ----------
 const camPos = new THREE.Vector3(), look = new THREE.Vector3();
@@ -565,7 +587,7 @@ function hud(s) {
   $('hDst').textContent = RACE_CFG ? mi(Math.max(0, RACE_TOTAL - ride.d), 2) : mi(ride.d, 2);
   if (RACE_CFG) $('hLap').textContent = `${Math.min(RACE_CFG.laps, Math.floor(ride.d / R.length) + 1)}/${RACE_CFG.laps}`;
   showClimb();
-  drawBoard(); if (FIELD && ride.finishT !== null) drawResults();
+  drawBoard(); if (NET && ride.finishT !== null) drawResults();
   $('hEle').textContent = ftStr(s.y);
 }
 
@@ -622,7 +644,7 @@ const MENU = makePauseMenu({
   applyBike, applyKit: (k) => { if (riderBody && riderBody.setKit) riderBody.setKit(k); },
   quality: { get: getQualityName, set: (n) => applyQualityLive(n) },
   sound: { get: getSound, set: (o) => { setSound(o); sndLabel(); } },
-  leave: () => { location.hash = ''; },
+  leave: () => { if (NET) NET.close(); location.hash = ''; },
 });
 // ---------- EnduroKraft Remote: live stats to a phone, camera and emotes back ----------
 let remoteToasted = false;
@@ -638,6 +660,10 @@ function placeEmote() {
   if (emoteV.z > 1) { emoteEl.style.opacity = '0'; return; }
   emoteEl.style.opacity = ''; emoteEl.style.left = ((emoteV.x + 1) / 2 * innerWidth) + 'px'; emoteEl.style.top = ((1 - emoteV.y) / 2 * innerHeight) + 'px';
 }
+function racePlace() {
+  if (!NET || NET.state !== 'live') return {};
+  const st = NET.standings(playerState()); return { pl: st.findIndex((r) => r.me) + 1, of: st.length };
+}
 function remoteState() {
   const L = R.length, pos = ((ride.d % L) + L) % L, sp = sampleRoute(R, ride.d), cur = KOM.current(pos, ride.t);
   let kom = null;
@@ -647,7 +673,7 @@ function remoteState() {
   return { p: Math.round(ride.P), w: +(ride.P / PROFILE.kg).toFixed(1), hr: trainer.hrConnected && trainer.hr ? trainer.hr : null, c: trainer.connected && trainer.cadence !== null ? Math.round(trainer.cadence) : null,
     v: +ride.v.toFixed(2), d: Math.round(ride.d), f: +(pos / L).toFixed(4), g: +sp.grade.toFixed(3), y: Math.round(sp.y), el: Math.round(RACE_CFG ? ride.t : ride.mt),
     cam: ride.cam, pz: ride.paused ? 1 : 0, tc: trainer.connected ? 1 : 0, kom,
-    race: RACE_CFG ? { n: RACE_CFG.name, lap: Math.min(RACE_CFG.laps, Math.floor(ride.d / L) + 1), laps: RACE_CFG.laps, tg: Math.round(Math.max(0, RACE_TOTAL - ride.d)), st: RACE_CFG.start, fin: ride.finished ? 1 : 0, ft: ride.finishT !== null && ride.finishT !== undefined ? Math.round(ride.finishT) : null } : null };
+    race: RACE_CFG ? { n: RACE_CFG.name, lap: Math.min(RACE_CFG.laps, Math.floor(ride.d / L) + 1), laps: RACE_CFG.laps, tg: Math.round(Math.max(0, RACE_TOTAL - ride.d)), st: RACE_CFG.start, fin: ride.finished ? 1 : 0, ft: ride.finishT !== null && ride.finishT !== undefined ? Math.round(ride.finishT) : null, ...racePlace() } : null };
 }
 {
   const N = 160, pts = [], elev = [];
@@ -798,11 +824,17 @@ function applyQualityLive(name) {
   }
 }
 $('qualHint').querySelector('button').onclick = () => { applyQualityLive('low'); $('qualHint').hidden = true; };
+// go online (after everything above exists): join the room, then take your place on the grid / your line on the road
+if (NET) NET.start(playerState()).then(() => {
+  const g = NET.gridSlot(); if (!g) return;
+  ride.lane = ride.laneT = g.lane;
+  if (RACE_CFG && preRace && g.d !== null) { GRID_D = g.d; ride.d = g.d; }   // your place on the grid, behind the line
+});
 let pt = 0, lt = 1, odoT = 0, odoLast = ride.d;
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
   if (!ride.paused) s = step(dt); else s = sampleRoute(R, ride.d);
-  if (FIELD) { if (!ride.paused) FIELD.update(dt, ride.t, preRace, playerState()); FIELD.draw(ride.paused ? 0 : dt, ride.t, camera.position); }
+  if (NET) { NET.update(dt, playerState()); NET.draw(ride.paused ? 0 : dt, ride.t, camera.position); }
   if ((odoT += dt) > 1) { odoT = 0; const dd = ride.d - odoLast; odoLast = ride.d;
     if (dd > 0 && dd < 80) for (const k of addMeters(dd)) { playSfx('record'); banner('Kit unlocked!', `${k.name} · pick it in the Garage`); } }
   { const dc = bike.crank - sndCrank; sndCrank = bike.crank; if (dt > 0) sndRpm += (Math.max(0, dc / dt) * 60 / (2 * Math.PI) - sndRpm) * Math.min(1, dt * 4); }

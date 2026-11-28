@@ -2,21 +2,22 @@
 // One 3D garage view (your rider pedaling on the chosen bike) moves between the Home and Garage pages.
 // Every Start button saves the choice and loads the ride (#courseId in the address).
 import * as THREE from 'three';
-import { buildBike } from './bike.js?v=81';
-import { loadRider } from './rider.js?v=81';
-import { BIKE_OPTIONS } from './bikegen.js?v=81';
-import { APP_NAME, getProfile, setProfile, getBikeChoice, setBikeChoice, bikeStats, getRideOptions, setRideOptions, WORKOUTS, workoutPlan, workoutMinutes, zoneColor, flag, COUNTRY_CODES, countryName } from './settings.js?v=81';
-import { raceSchedule, canJoin, JOIN_BEFORE_MIN, RACE_EVERY_MIN } from './races.js?v=81';
-import { HOST_EMAIL } from './races.js?v=81';
+import { buildBike } from './bike.js?v=82';
+import { loadRider } from './rider.js?v=82';
+import { BIKE_OPTIONS } from './bikegen.js?v=82';
+import { raceFieldCount, raceRoom, NET_MAX } from './net.js?v=82';
+import { APP_NAME, getProfile, setProfile, getBikeChoice, setBikeChoice, bikeStats, getRideOptions, setRideOptions, WORKOUTS, workoutPlan, workoutMinutes, zoneColor, flag, COUNTRY_CODES, countryName } from './settings.js?v=82';
+import { raceSchedule, canJoin, JOIN_BEFORE_MIN, RACE_EVERY_MIN } from './races.js?v=82';
+import { HOST_EMAIL } from './races.js?v=82';
 const PROG_SPAN_MS = RACE_EVERY_MIN * 60000 - JOIN_BEFORE_MIN * 60000;   // the countdown bar fills between races
-import { getQualityName, setQualityName } from './quality.js?v=81';
-import { startMusic, stopMusic, playSfx, getSound, setSound } from './audio.js?v=81';
-import { WORLDS } from '../maps/index.js?v=81';
-import { KITS, PAINTS, paintById, getKit, setKit, isUnlocked, totalMiles } from './kits.js?v=81';
-import { routeThumb } from './thumbs.js?v=81';
-import { mi, ftStr, lb, kgFromLb, heightStr, cmFromFtIn, ftInFromCm, shortDist, MI } from './units.js?v=81';
-import { buildFactor, heightScale } from './rider.js?v=81';
-import { climbId, climbStats, efforts, paceTime, fmtClock, PACE_WKG } from './settings.js?v=81';
+import { getQualityName, setQualityName } from './quality.js?v=82';
+import { startMusic, stopMusic, playSfx, getSound, setSound } from './audio.js?v=82';
+import { WORLDS } from '../maps/index.js?v=82';
+import { KITS, PAINTS, paintById, getKit, setKit, isUnlocked, totalMiles } from './kits.js?v=82';
+import { routeThumb } from './thumbs.js?v=82';
+import { mi, ftStr, lb, kgFromLb, heightStr, cmFromFtIn, ftInFromCm, shortDist, MI } from './units.js?v=82';
+import { buildFactor, heightScale } from './rider.js?v=82';
+import { climbId, climbStats, efforts, paceTime, fmtClock, PACE_WKG } from './settings.js?v=82';
 
 const byId = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -218,10 +219,24 @@ export function showHome({ MAPS, buildRoute }) {
         <p class="rc-blurb">${esc(r.blurb)}</p>
         <dl class="rc-stats"><div><dt>Distance</dt><dd>${mi(r.laps * R.length)}<small>mi</small></dd></div><div><dt>Laps</dt><dd>${r.laps}</dd></div>
           <div><dt>Climbing</dt><dd>${ftStr(r.laps * R.ascent)}<small>ft</small></dd></div></dl>
-        <p class="rc-field${joined(r) ? ' in' : ''}">${joined(r) ? 'In the field: you' : 'No riders in the field yet'}</p>
+        <p class="rc-field${joined(r) ? ' in' : ''}" data-room="${raceRoom(r.start, r.course)}" data-open="${open ? 1 : 0}">${fieldText(fieldCounts[raceRoom(r.start, r.course)], joined(r))}</p>
         <div class="rc-foot"><div class="rc-count" data-start="${r.start}"><span>${count}</span><i style="width:${prog.toFixed(1)}%"></i></div>
           ${open ? `<button class="startBtn sm" data-join="${r.id}">Join race</button>` : `<span class="r-lock">Join opens ${JOIN_BEFORE_MIN} min before</span>`}</div>
       </div></article>`;
+  }
+  // the field: real riders on the start line (counted online for races you can join now)
+  const fieldCounts = {};
+  const fieldText = (n, me) => (n >= NET_MAX ? `Full: ${NET_MAX} riders` : n > 0 ? `${n} ${n === 1 ? 'rider' : 'riders'} in the field` : me ? 'In the field: you' : 'No riders in the field yet');
+  let fieldBusy = false;
+  async function refreshFields() {
+    if (fieldBusy) return; fieldBusy = true;
+    try {
+      for (const el of document.querySelectorAll('.rc-field[data-open="1"]')) {
+        const room = el.dataset.room, n = await raceFieldCount(room); if (n === null) continue;
+        fieldCounts[room] = n;
+        document.querySelectorAll(`.rc-field[data-room="${room}"]`).forEach((x) => { x.textContent = fieldText(n, x.classList.contains('in')); x.classList.toggle('busy', n > 0); });
+      }
+    } finally { fieldBusy = false; }
   }
   // the races you've joined on this device (so the field shows you once you're in)
   const JOINED_KEY = 'rydehaven.joined';
@@ -239,6 +254,7 @@ export function showHome({ MAPS, buildRoute }) {
     const [first, ...rest] = raceList;
     byId('raceList').innerHTML = `<div class="rc-hero-wrap"><h2 class="rl-day">Next race</h2>${raceCard(first, now, true)}</div>
       <h2 class="rl-day">Next 24 hours</h2><div class="rc-grid">${rest.map((r) => raceCard(r, now, false)).join('')}</div>${hostBox()}`;
+    refreshFields();
     byId('raceList').querySelectorAll('[data-join]').forEach((b) => (b.onclick = () => {
       const r = raceList.find((x) => x.id === b.dataset.join); markJoined(r); start({ mode: 'race', course: r.course, laps: r.laps, raceStart: r.start, raceName: r.name });
     }));
@@ -253,6 +269,7 @@ export function showHome({ MAPS, buildRoute }) {
     });
   }
   const tick = setInterval(() => { tickRaces(); }, 1000);
+  setInterval(() => { const pg = document.querySelector('.page[data-page="races"]'); if (pg && !pg.hidden) refreshFields(); }, 20000);
   const tick2 = setInterval(() => { if (!document.querySelector('.page[data-page="races"]').hidden) renderRaces(); renderHome(); }, 60000);
 
   // ---------- Workouts: coming soon (the engine is still here, the page is parked) ----------

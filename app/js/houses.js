@@ -1,6 +1,6 @@
 // houses.js — turns housegen.js output into Three.js meshes with the map's Poly Haven textures.
 import * as THREE from 'three';
-import { houseMeshes, HOUSE_MATS } from './housegen.js?v=81';
+import { houseMeshes, HOUSE_MATS } from './housegen.js?v=82';
 
 export function buildHouses({ scene, layout, map, lib, loadSlot, aniso }) {
   if (!layout.length) return;
