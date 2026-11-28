@@ -38,3 +38,9 @@ jobs:
         run: |
           echo "Ride server is online at: ${{ steps.deploy.outputs.deployment-url }}" >> "$GITHUB_STEP_SUMMARY"
           curl -fsS "${{ steps.deploy.outputs.deployment-url }}/" && echo
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.skip != '1'
+        with: { node-version: 22 }
+      - name: Live check (two test riders and a race finish)
+        if: steps.check.outputs.skip != '1'
+        run: node server/test/live.mjs "${{ steps.deploy.outputs.deployment-url }}" 

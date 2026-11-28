@@ -6,12 +6,12 @@
 // only distance and speed go out, and your result's W/kg.
 // Between updates other riders are moved on at their last speed and eased onto each new position, so they glide.
 import * as THREE from 'three';
-import { KITS, PAINTS } from './kits.js?v=83';
-import { heightScale } from './rider.js?v=83';
-import { RIDING_STYLES } from './riderpose.js?v=83';
+import { KITS, PAINTS } from './kits.js?v=84';
+import { heightScale } from './rider.js?v=84';
+import { RIDING_STYLES } from './riderpose.js?v=84';
 
 // where the ride server lives (set once it's online). Empty: online riding is off and everyone rides alone.
-export const NET_SERVER = '';
+export const NET_SERVER = 'https://endurokraft-rides.endurokraft-contact.workers.dev';
 export const NET_MAX = 50;                       // riders per race / per free-ride room
 const SEND_S = 1.5, SEND_IDLE_S = 5;             // how often you share your position (less often while standing still)
 const STALE_MS = 15000;                          // no news for this long: that rider has gone
