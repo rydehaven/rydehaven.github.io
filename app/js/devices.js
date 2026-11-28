@@ -5,7 +5,7 @@ const el = (id) => document.getElementById(id);
 const DIFF_KEY = 'rydehaven.difficulty';
 try { const d = +localStorage.getItem(DIFF_KEY); if (localStorage.getItem(DIFF_KEY) !== null && d >= 0 && d <= 1) trainer.difficulty = d; } catch (e) {}
 
-// (not used: like Zwift, riders keep their own difficulty in races. Kept in case an event ever needs a set level)
+// (not used: riders keep their own difficulty in races. Kept in case an event ever needs a set level)
 export const RACE_DIFFICULTY = 0.5;
 let diffLocked = false;
 export function lockDifficultyForRace() { diffLocked = true; trainer.difficulty = RACE_DIFFICULTY; if (wired) render(); }
