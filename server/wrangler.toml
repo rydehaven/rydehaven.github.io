@@ -1,0 +1,14 @@
+# The EnduroKraft ride server on Cloudflare. GitHub puts it online automatically (.github/workflows/server.yml).
+name = "endurokraft-rides"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "RideRoom"
+
+# one-time setup of the room storage (SQLite, which the free plan uses)
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RideRoom"]

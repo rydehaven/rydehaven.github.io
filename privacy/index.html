@@ -68,14 +68,15 @@ footer .in{max-width:860px;margin:0 auto;padding:20px}
 <p>To delete this information, uninstall the desktop app, or clear the site data for EnduroKraft in your browser.</p>
 
 <h2>2. Riding and racing with others</h2>
-<p>When you ride a route or join a race, EnduroKraft shows you to the other riders there, and them to you. It signs you in with the same <b>anonymous ID</b> as chat.</p>
+<p>When you ride a route or join a race, EnduroKraft connects to the EnduroKraft ride server and shows you to the other riders there, and them to you. It uses a <b>random rider ID</b> made on your device, not your name or email.</p>
 <ul>
 <li><b>When you arrive, it shares:</b> your rider name, country, height (rounded to the nearest 5 cm), and your kit and bike choices, so other riders see your rider correctly.</li>
 <li><b>While you ride, it shares, every second or two:</b> how far along the route you are, your speed, which part of the road you're on, whether you're pedalling and, in a race, your finish time.</li>
 <li><b>Race results:</b> when you finish a race, your rider name, country, finish time and average watts per kilo are saved and shown to everyone in that race.</li>
 <li><b>Never shared:</b> your weight, your power in watts, your heart rate and your cadence.</li>
 <li><b>Who can see it:</b> anyone riding the same route or race in EnduroKraft.</li>
-<li><b>How long it's kept:</b> your rider is removed from the road when you leave. If the app closes unexpectedly, the next rider who arrives tidies your entry away after about two minutes. Race results stay until we remove them; email us to have yours removed.</li>
+<li><b>Race times</b> are taken by the server, from the start of the race to when you cross the line.</li>
+<li><b>How long it's kept:</b> where you are on the road is only kept while you're connected, and is gone as soon as you leave. Race results stay until we remove them; email us to have yours removed.</li>
 </ul>
 
 <h2>3. Ride chat</h2>
@@ -101,7 +102,8 @@ footer .in{max-width:860px;margin:0 auto;padding:20px}
 <p>EnduroKraft relies on these services. When your device connects to them, they receive technical information such as your IP address and browser or app details, and they handle it under their own privacy policies.</p>
 <div class="tbl"><table>
 <tr><th>Service</th><th>What it's used for</th></tr>
-<tr><td>Google Firebase</td><td>Anonymous sign-in and the online database for riding with others, race results, chat and EnduroKraft Remote.</td></tr>
+<tr><td>Cloudflare</td><td>Runs the EnduroKraft ride server: riding and racing with others, and race results.</td></tr>
+<tr><td>Google Firebase</td><td>Anonymous sign-in and the online database for ride chat and EnduroKraft Remote.</td></tr>
 <tr><td>GitHub</td><td>Hosts this website and the app downloads.</td></tr>
 <tr><td>Google Fonts</td><td>The fonts used by the game, the app and this website.</td></tr>
 <tr><td>jsDelivr</td><td>Delivers the 3D graphics code when the game is played in a web browser.</td></tr>
@@ -122,7 +124,7 @@ footer .in{max-width:860px;margin:0 auto;padding:20px}
 <p>EnduroKraft isn't meant for children under 13, because ride chat is public. We don't knowingly collect information from children under 13. If you believe a child has used chat, email us and we'll remove their messages.</p>
 
 <h2>9. Security</h2>
-<p>Connections to the online database are encrypted. Database rules check every message, position update, race result and Remote update, so only your own anonymous ID can post, ride or race as you. No system is perfectly secure, so please don't share personal information in chat.</p>
+<p>Connections to the online database are encrypted. Database rules check every chat message and Remote update, so only your own anonymous ID can post as you. The ride server checks every position and times every race itself, so riders can't fake speeds or finish times. No system is perfectly secure, so please don't share personal information in chat.</p>
 
 <h2>10. Your choices and rights</h2>
 <ul>

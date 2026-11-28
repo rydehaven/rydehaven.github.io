@@ -1,50 +1,56 @@
-// net.js — riding together online. Everyone on the same route (a free ride) or in the same race shares where they
-// are on the road through the Firebase Realtime Database (the same project and anonymous sign-in as ride chat):
-//   riders/{room}/{uid}/i : who you are (name, country, kit, bike, height), written once when you arrive
-//   riders/{room}/{uid}/p : where you are (distance, speed, lane, pedalling, finish time), sent every second or two
-//   results/{room}/{uid}  : your race result, written once when you cross the line
-// Rooms: a race is `race-{start minute}-{course}` (the same id as its chat); a free ride is `ride-{course}`, and when
-// a room has NET_MAX riders the next one opens (`ride-{course}-2`, ...). Nobody sees your weight or your watts:
+// net.js — riding together online. Everyone on the same route (a free ride) or in the same race connects to the same
+// small room on the EnduroKraft ride server (Cloudflare, see server/src/index.js) and shares where they are on the road:
+//   hello: who you are (name, country, kit, bike, height)   position: distance, speed, lane, pedalling (every 1.5 s)
+// Rooms: a race is `race-{start minute}-{course}`; a free ride is `ride-{course}`, and when a room has NET_MAX riders the
+// next one opens (`ride-{course}-2`, ...). Race times are taken by the server. Nobody sees your weight or your watts:
 // only distance and speed go out, and your result's W/kg.
 // Between updates other riders are moved on at their last speed and eased onto each new position, so they glide.
 import * as THREE from 'three';
-import { fbAuth, fbUrl, chatEnabled, chatInPreview } from './chat.js?v=82';
-import { KITS, PAINTS } from './kits.js?v=82';
-import { heightScale } from './rider.js?v=82';
-import { RIDING_STYLES } from './riderpose.js?v=82';
+import { KITS, PAINTS } from './kits.js?v=83';
+import { heightScale } from './rider.js?v=83';
+import { RIDING_STYLES } from './riderpose.js?v=83';
 
+// where the ride server lives (set once it's online). Empty: online riding is off and everyone rides alone.
+export const NET_SERVER = '';
 export const NET_MAX = 50;                       // riders per race / per free-ride room
 const SEND_S = 1.5, SEND_IDLE_S = 5;             // how often you share your position (less often while standing still)
 const STALE_MS = 15000;                          // no news for this long: that rider has gone
-const GONE_MS = 120000;                          // older than this: anyone may tidy the entry away
 const MAX_SHARDS = 9;
 
+const server = () => { try { return localStorage.getItem('rydehaven.net.server') || NET_SERVER; } catch (e) { return NET_SERVER; } };
+const inPreview = () => { try { return /claudeusercontent|claude\.ai/.test(location.host) || location.protocol === 'about:' || location.protocol === 'blob:'; } catch (e) { return true; } };
+export const netEnabled = () => !!server() && !inPreview() && typeof WebSocket !== 'undefined';
 export const raceRoom = (start, course) => `race-${Math.round((start || 0) / 60000)}-${course}`.toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 40);
 const freeRoom = (course, n) => (n ? `ride-${course}-${n + 1}` : `ride-${course}`).toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 40);
-const post = (url, body, method, keepalive) => fetch(url + (method ? `&x-http-method-override=${method}` : ''), { method: 'POST', body: body === undefined ? '' : JSON.stringify(body), keepalive: !!keepalive });
 const flagOf = (cc) => (/^[A-Z]{2}$/.test(cc || '') ? String.fromCodePoint(...[...cc].map((c) => 0x1f1a5 + c.charCodeAt(0))) : '');
 const num = (x, d = 0) => (typeof x === 'number' && isFinite(x) ? x : d);
 const str = (x, n) => String(x == null ? '' : x).slice(0, n);
 const shortName = (n) => { const p = str(n, 24).trim().split(/\s+/).filter(Boolean); return p.length > 1 ? `${p[0]} ${p[p.length - 1][0]}.` : p[0] || 'Rider'; };
 const nhash = (s) => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+// this device's rider id: random, kept on this device, says nothing about you
+function riderId() {
+  try { let id = localStorage.getItem('rydehaven.net.id'); if (!/^[a-z0-9]{8,24}$/.test(id || '')) { id = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join(''); localStorage.setItem('rydehaven.net.id', id); } return id; }
+  catch (e) { return 'r' + Math.random().toString(36).slice(2, 14); }
+}
+const wsUrl = (room) => server().replace(/^http/, 'ws').replace(/\/$/, '') + '/ride?room=' + encodeURIComponent(room);
 
 // how many riders are in a race room right now (for the race cards). Resolves to a number, or null when offline.
 export async function raceFieldCount(room) {
-  if (!chatEnabled() || chatInPreview()) return null;
-  try { const a = await fbAuth(); const r = await fetch(fbUrl(`riders/${room}`, a) + '&shallow=true'); if (!r.ok) return null; const j = await r.json(); return j ? Object.keys(j).length : 0; }
+  if (!netEnabled()) return null;
+  try { const r = await fetch(server().replace(/\/$/, '') + '/count?room=' + encodeURIComponent(room)); if (!r.ok) return null; const j = await r.json(); return num(j.n, 0); }
   catch (e) { return null; }
 }
 
 // mode: 'race' | 'free'. me: { n, c, k (kit id), pt (paint colour), fr, wh, cm }. lapLen: the route length (free rides wrap).
-export function makeNet({ R, mode, course, raceStart, me, lapLen, roadHalf, scene, sampleRoute, placeOnRoad, buildBike, loadRider, anisotropy, onChange = () => {} }) {
-  const S = { state: 'off', room: null, uid: null, full: false, count: 0 };
+// tot: the race distance in metres (lets the server spot impossible times).
+export function makeNet({ R, mode, course, raceStart, tot = 0, me, lapLen, roadHalf, scene, sampleRoute, placeOnRoad, buildBike, loadRider, anisotropy, onChange = () => {} }) {
+  const S = { state: 'off', room: null, uid: riderId(), full: false, count: 0 };
   const race = mode === 'race', L = lapLen;
-  const riders = new Map();                     // uid -> rider (everyone but you)
-  const results = new Map();                    // uid -> { n, c, tm, wk } (race only)
-  let auth = null, es = null, esR = null, offset = 0, offsetKnown = false, closed = false, sendT = 0, lastSent = null, grid = null;
+  const riders = new Map();                     // id -> rider (everyone but you)
+  const results = new Map();                    // id -> { n, c, tm, wk } (race only)
+  let ws = null, closed = false, sendT = 0, lastSent = null, grid = null, retry = 0, player0 = null;
   const laneMax = Math.max(0.8, roadHalf - 0.6);
   const off = (why) => { S.state = why; onChange(S); return api; };
-  const serverNow = () => Date.now() + offset;
   // a gap along the road from a to b: straight in a race, the short way round the loop on a free ride
   const gapTo = (a, b) => { const g = b - a; if (race) return g; return ((((g % L) + L * 1.5) % L) - L / 2); };
 
@@ -78,118 +84,86 @@ export function makeNet({ R, mode, course, raceStart, me, lapLen, roadHalf, scen
     r.group = r.inner = r.bike = r.body = r.label = null; r.tok = (r.tok || 0) + 1;
   }
 
-  // ---- the shared tree: apply streamed changes ----
-  function applyRider(uid, v) {
-    if (uid === S.uid) {                                          // our own echo: learn the server's clock
-      const t = v && v.p && v.p.t; if (typeof t === 'number') { const o = t - Date.now(); offset = offsetKnown ? offset * 0.8 + o * 0.2 : o; offsetKnown = true; }
-      return;
-    }
-    let r = riders.get(uid);
-    if (!v) { if (r) { unbuild(r); riders.delete(uid); } return; }
-    if (!r) { r = { uid, d: null, lane: 0, v: 0, seen: 0 }; riders.set(uid, r); }
-    const i = v.i || {};
-    if (v.i) Object.assign(r, { n: str(i.n, 24) || 'Rider', c: /^[A-Z]{2}$/.test(i.c) ? i.c : '', k: str(i.k, 20), pt: Number.isInteger(i.pt) ? i.pt : null, fr: str(i.fr, 10), wh: str(i.wh, 10), cm: num(i.cm, 178), jt: num(i.t, 0) });
-    if (v.p) applyPos(r, v.p);
+  // ---- what the room tells us ----
+  function addRider(id, i, p, age = 0) {
+    if (id === S.uid || !i) return;
+    let r = riders.get(id);
+    if (!r) { r = { uid: id, d: null, lane: 0, v: 0, seen: 0 }; riders.set(id, r); }
+    Object.assign(r, { n: str(i.n, 24) || 'Rider', c: /^[A-Z]{2}$/.test(i.c) ? i.c : '', k: str(i.k, 20), pt: Number.isInteger(i.pt) ? i.pt : null, fr: str(i.fr, 10), wh: str(i.wh, 10), cm: num(i.cm, 178) });
+    r.seen = Date.now() - age;
+    if (p) applyPos(r, p, age);
   }
-  function applyPos(r, p) {
+  function applyPos(r, p, age = 0) {
     const d = num(p.d, NaN); if (!isFinite(d)) return;
     r.pd0 = d; r.pv0 = Math.max(0, num(p.v)); r.pl = Math.max(-laneMax, Math.min(laneMax, num(p.l, 0))); r.ped = p.pd ? 1 : 0;
-    r.f = typeof p.f === 'number' && isFinite(p.f) ? p.f : null; r.pt0 = num(p.t, 0);
-    r.recv = performance.now(); r.seen = Date.now();
+    r.f = typeof p.f === 'number' && isFinite(p.f) ? p.f : null;
+    r.recv = performance.now() - age; r.seen = Date.now() - age;
     if (r.d === null || Math.abs(gapTo(r.d, d)) > 60) { r.d = d; r.lane = r.pl; r.v = r.pv0; }
   }
-  function applyEvent(ev, root) {
-    let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
-    if (!m || typeof m.path !== 'string') return;
-    const parts = m.path.split('/').filter(Boolean);
-    if (root === 'results') {
-      const put = (uid, v) => { if (v && typeof v.tm === 'number') results.set(uid, { n: str(v.n, 24) || 'Rider', c: /^[A-Z]{2}$/.test(v.c) ? v.c : '', tm: v.tm, wk: num(v.wk, 0) }); else results.delete(uid); };
-      if (!parts.length) { if (ev.type === 'put') results.clear(); for (const [uid, v] of Object.entries(m.data || {})) put(uid, v); }
-      else if (parts.length === 1) put(parts[0], m.data);
-      onChange(S); return;
-    }
-    if (!parts.length) {                                          // the whole room (first load), or a multi-rider patch
-      if (ev.type === 'put') { for (const uid of [...riders.keys()]) if (!(m.data && m.data[uid])) applyRider(uid, null); }
-      for (const [uid, v] of Object.entries(m.data || {})) applyRider(uid, v);
-    } else if (parts.length === 1) {
-      if (ev.type === 'patch' && riders.has(parts[0])) { const r = riders.get(parts[0]); if (m.data && m.data.p) applyPos(r, m.data.p); if (m.data && m.data.i) applyRider(parts[0], { i: m.data.i }); }
-      else applyRider(parts[0], m.data);
-    } else if (parts.length === 2 && parts[0] !== S.uid) {
-      const r = riders.get(parts[0]); if (!r && parts[1] === 'p') return;   // a position before we know who it is: wait for the full entry
-      if (parts[1] === 'p' && m.data) { if (ev.type === 'patch') applyPos(r, { ...lastP(r), ...m.data }); else applyPos(r, m.data); }
-      else if (parts[1] === 'i' && m.data) applyRider(parts[0], { i: m.data });
-      else if (!m.data && parts[1] === 'p') { unbuild(r); riders.delete(parts[0]); }
-    } else if (parts.length >= 2 && parts[0] === S.uid) {
-      if (parts[1] === 'p' && m.data && typeof m.data.t === 'number') applyRider(S.uid, { p: m.data });
-      else if (parts[1] === 'p' && parts[2] === 't' && typeof m.data === 'number') applyRider(S.uid, { p: { t: m.data } });
-    } else if (parts.length === 3 && parts[1] === 'p') {
-      const r = riders.get(parts[0]); if (r) { const p = lastP(r); p[parts[2]] = m.data; applyPos(r, p); }
-    }
+  function dropRider(id) { const r = riders.get(id); if (r) { unbuild(r); riders.delete(id); } }
+  function onMessage(m) {
+    if (!m || typeof m.t !== 'string') return;
+    if (m.t === 'in') addRider(m.id, m.i, m.p);
+    else if (m.t === 'p') { const r = riders.get(m.id); if (r && m.p) applyPos(r, m.p); }
+    else if (m.t === 'out') dropRider(m.id);
+    else if (m.t === 'res') { if (typeof m.tm === 'number') results.set(m.id, { n: str(m.n, 24) || 'Rider', c: /^[A-Z]{2}$/.test(m.c) ? m.c : '', tm: m.tm, wk: num(m.wk, 0) }); if (m.id === S.uid) S.myTime = m.tm; }
+    else if (m.t === 'replaced') { closed = true; S.state = 'replaced'; }
     countActive(); onChange(S);
   }
-  const lastP = (r) => ({ d: r.pd0, v: r.pv0, l: r.pl, pd: r.ped, f: r.f, t: r.pt0 });
-  const active = (r) => r.d !== null && r.seen && Date.now() - r.seen < STALE_MS && (!offsetKnown || !r.pt0 || serverNow() - r.pt0 < STALE_MS + 5000);
+  const active = (r) => r.d !== null && r.seen && Date.now() - r.seen < STALE_MS;
   function countActive() { let n = 0; for (const r of riders.values()) if (active(r)) n++; S.count = n; }
 
-  function listen(path, root) {
-    const src = new EventSource(fbUrl(path, auth));
-    const h = (ev) => applyEvent(ev, root);
-    src.addEventListener('put', h); src.addEventListener('patch', h);
-    src.addEventListener('auth_revoked', () => { src.close(); refresh().then(() => { if (!closed) reopen(root); }); });
-    src.addEventListener('cancel', () => { src.close(); if (!closed) setTimeout(() => reopen(root), 5000); });
-    src.onerror = () => { if (src.readyState === 2 && !closed) setTimeout(() => reopen(root), 5000); };
-    return src;
+  // ---- connecting: join a room (the next one along if it's full), say hello, hear who's here ----
+  function connect(room) {
+    return new Promise((resolve, reject) => {
+      let sock; try { sock = new WebSocket(wsUrl(room)); } catch (e) { reject(e); return; }
+      let done = false;
+      const t = setTimeout(() => { if (!done) { done = true; try { sock.close(); } catch (e) {} reject(new Error('timeout')); } }, 9000);
+      sock.onopen = () => sock.send(JSON.stringify({ t: 'hi', id: S.uid, n: str(me.n, 24) || 'Rider', c: me.c || '', k: str(me.k, 20), pt: me.pt, fr: me.fr, wh: me.wh, cm: num(me.cm, 178), tot: num(tot, 0) }));
+      sock.onmessage = (ev) => {
+        let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+        if (!done) {
+          if (m.t === 'full') { done = true; clearTimeout(t); try { sock.close(); } catch (e) {} reject(new Error('full')); return; }
+          if (m.t === 'hi') { done = true; clearTimeout(t); resolve({ sock, hello: m }); return; }
+          return;
+        }
+        onMessage(m);
+      };
+      sock.onclose = () => { clearTimeout(t); if (!done) { done = true; reject(new Error('closed')); } else if (ws === sock) lost(); };
+      sock.onerror = () => {};
+    });
   }
-  function reopen(root) {
-    if (closed) return;
-    if (root === 'results') { if (esR) esR.close(); esR = listen(`results/${S.room}`, 'results'); }
-    else { if (es) es.close(); es = listen(`riders/${S.room}`, 'riders'); }
+  function welcome({ sock, hello }) {
+    ws = sock;
+    for (const id of [...riders.keys()]) if (!hello.riders.some((x) => x.id === id)) dropRider(id);
+    for (const x of hello.riders || []) addRider(x.id, x.i, x.p, num(x.age, 0));
+    results.clear(); for (const x of hello.results || []) if (typeof x.tm === 'number') results.set(x.id, { n: str(x.n, 24) || 'Rider', c: x.c || '', tm: x.tm, wk: num(x.wk, 0) });
+    if (!grid) {
+      if (race) { const lanes = [-0.55 * laneMax, 0.05 * laneMax, 0.65 * laneMax], k = num(hello.slot, 0); grid = { d: -Math.floor(k / 3) * 2.4, lane: lanes[k % 3] }; }
+      else { const lanes = []; for (let x = -laneMax + 0.3; x <= laneMax - 0.3 + 1e-6; x += 0.9) lanes.push(+x.toFixed(2)); grid = { d: null, lane: lanes.length ? lanes[nhash(S.uid) % lanes.length] : 1.1 }; }
+    }
+    lastSent = null; sendT = 0; retry = 0;
+    S.state = 'live'; countActive(); onChange(S);
   }
-  async function refresh() { auth = await fbAuth(); return auth; }
-
-  // ---- arriving: pick a room with space, tidy away riders who left long ago, say hello ----
+  // the connection dropped: keep everyone on screen for a moment and try again
+  function lost() {
+    ws = null; if (closed) return;
+    S.state = 'reconnecting'; onChange(S);
+    const wait = Math.min(15000, 2000 * 2 ** retry++);
+    setTimeout(() => { if (closed) return; connect(S.room).then(welcome).catch((e) => { if (String(e.message) === 'full') off('full'); else lost(); }); }, wait);
+  }
   async function start(player) {
-    if (!chatEnabled()) return off('off');
-    if (chatInPreview()) return off('preview');
+    player0 = player;
+    if (!netEnabled()) return off(server() ? 'preview' : 'off');
     S.state = 'starting'; onChange(S);
-    try {
-      await refresh(); S.uid = auth.uid;
-      let room = null, snap = null;
-      for (let n = 0; n < (race ? 1 : MAX_SHARDS); n++) {
-        const id = race ? raceRoom(raceStart, course) : freeRoom(course, n);
-        const r = await fetch(fbUrl(`riders/${id}`, auth)); if (!r.ok) throw new Error('read ' + r.status);
-        const all = (await r.json()) || {}, now = Date.now();
-        const live = Object.entries(all).filter(([uid, v]) => uid !== S.uid && v && v.p && typeof v.p.t === 'number' && now - v.p.t < 60000);
-        const old = Object.entries(all).filter(([uid, v]) => uid !== S.uid && (!v || !v.p || typeof v.p.t !== 'number' || now - v.p.t > GONE_MS));
-        for (const [uid] of old.slice(0, 12)) post(fbUrl(`riders/${id}/${uid}`, auth), undefined, 'DELETE').catch(() => {});
-        if (live.length < NET_MAX) { room = id; snap = live; break; }
-      }
-      if (!room) { S.full = true; return off('full'); }
-      S.room = room;
-      // race grid: rows of three across the road, in the order riders arrive
-      if (race) {
-        const lanes = [-0.55 * laneMax, 0.05 * laneMax, 0.65 * laneMax], k = snap.length;
-        grid = { d: -Math.floor(k / 3) * 2.4, lane: lanes[k % 3] };
-      } else {
-        const lanes = []; for (let x = -laneMax + 0.3; x <= laneMax - 0.3 + 1e-6; x += 0.9) lanes.push(+x.toFixed(2));
-        grid = { d: null, lane: lanes.length ? lanes[nhash(S.uid) % lanes.length] : 1.1 };
-      }
-      const p = posOf(player, grid);
-      const res = await post(fbUrl(`riders/${room}/${S.uid}`, auth), { i: { n: str(me.n, 24) || 'Rider', c: me.c || '', k: str(me.k, 20), pt: me.pt, fr: me.fr, wh: me.wh, cm: Math.round(num(me.cm, 178) / 5) * 5, t: { '.sv': 'timestamp' } }, p }, 'PUT');
-      if (!res.ok) throw new Error('join ' + res.status);
-      lastSent = p;
-      es = listen(`riders/${room}`, 'riders');
-      if (race) esR = listen(`results/${room}`, 'results');
-      addEventListener('pagehide', leaveNow);
-      S.state = 'live'; onChange(S);
-    } catch (e) { console.warn('online riders', e); off('error'); }
-    return api;
+    for (let n = 0; n < (race ? 1 : MAX_SHARDS); n++) {
+      const room = race ? raceRoom(raceStart, course) : freeRoom(course, n);
+      try { const c = await connect(room); if (closed) { try { c.sock.close(); } catch (e) {} return api; } S.room = room; welcome(c); addEventListener('pagehide', leaveNow); return api; }
+      catch (e) { if (String(e.message) !== 'full') { console.warn('online riders', e); return off('error'); } }
+    }
+    S.full = true; return off('full');
   }
-  const posOf = (pl, g) => {
-    const o = { d: +num(pl.d).toFixed(1), v: +Math.max(0, num(pl.v)).toFixed(2), l: +num(pl.lane, g ? g.lane : 1.1).toFixed(2), pd: pl.pd ? 1 : 0, t: { '.sv': 'timestamp' } };
-    if (pl.finishT !== null && pl.finishT !== undefined) o.f = +num(pl.finishT).toFixed(2);
-    return o;
-  };
+  const posOf = (pl, g) => ({ d: +num(pl.d).toFixed(1), v: +Math.max(0, num(pl.v)).toFixed(2), l: +num(pl.lane, g ? g.lane : 1.1).toFixed(2), pd: pl.pd ? 1 : 0 });
 
   // ---- every frame: move everyone on, share where you are now and then ----
   function update(dt, player) {
@@ -201,7 +175,7 @@ export function makeNet({ R, mode, course, raceStart, me, lapLen, roadHalf, scen
       r.d += r.v * dt + gapTo(r.d, want) * Math.min(1, dt * 1.5);
       r.lane += (r.pl - r.lane) * Math.min(1, dt * 1.5);
     }
-    if (S.state !== 'live' || closed) return;
+    if (S.state !== 'live' || !ws || ws.readyState !== 1) return;
     sendT -= dt;
     const moving = player.v > 0.3 || player.pd;
     // set off, stopped, or changed speed a lot since the last update: tell everyone now
@@ -209,18 +183,9 @@ export function makeNet({ R, mode, course, raceStart, me, lapLen, roadHalf, scen
     if (sendT <= 0) {
       sendT = moving ? SEND_S : SEND_IDLE_S;
       const p = posOf(player, grid);
-      if (!lastSent || moving || p.l !== lastSent.l || p.f !== lastSent.f || sendT === SEND_IDLE_S) send(p);
+      try { ws.send(JSON.stringify({ t: 'p', ...p })); lastSent = p; } catch (e) {}
     }
     countActive();
-  }
-  let sending = false;
-  async function send(p) {
-    if (sending) return; sending = true;
-    try {
-      if (auth.exp - Date.now() < 120000) await refresh();
-      const r = await post(fbUrl(`riders/${S.room}/${S.uid}/p`, auth), p, 'PUT');
-      if (r.ok) lastSent = p;
-    } catch (e) {} finally { sending = false; }
   }
 
   // ---- your lane, steered for you: tuck in behind the rider ahead to draft, pull out to pass when you're faster,
@@ -299,7 +264,8 @@ export function makeNet({ R, mode, course, raceStart, me, lapLen, roadHalf, scen
       if (!active(r)) continue;
       out.push({ uid: r.uid, name: r.n || 'Rider', cc: r.c, d: r.d, v: r.v, finishT: null, wk: null, me: false });
     }
-    out.push({ uid: S.uid, name: me.n || 'You', cc: me.c, d: player.d, v: player.v, finishT: player.finishT ?? null, wk: player.wk ?? null, me: true });
+    const mine = results.get(S.uid);                                             // your time as the server took it, once it's in
+    out.push({ uid: S.uid, name: me.n || 'You', cc: me.c, d: player.d, v: player.v, finishT: mine ? mine.tm : player.finishT ?? null, wk: mine ? mine.wk : player.wk ?? null, me: true });
     return out.sort((a, b) => (a.finishT !== null && b.finishT !== null ? a.finishT - b.finishT : a.finishT !== null ? -1 : b.finishT !== null ? 1 : b.d - a.d));
   }
   // ---- free rides: the riders around you, nearest first, with the gap (+ ahead, − behind) ----
@@ -308,20 +274,16 @@ export function makeNet({ R, mode, course, raceStart, me, lapLen, roadHalf, scen
       .sort((a, b) => Math.abs(a.gap) - Math.abs(b.gap)).slice(0, n).sort((a, b) => b.gap - a.gap);
   }
 
-  // ---- your result: saved once, for everyone to see ----
-  async function finish(tm, wk) {
-    if (!race || S.state !== 'live') return;
-    try {
-      if (auth.exp - Date.now() < 120000) await refresh();
-      await post(fbUrl(`results/${S.room}/${S.uid}`, auth), { n: str(me.n, 24) || 'Rider', c: me.c || '', tm: +num(tm).toFixed(2), wk: +Math.max(0, Math.min(12, num(wk))).toFixed(1), t: { '.sv': 'timestamp' } }, 'PUT');
-    } catch (e) {}
+  // ---- your result: the server times it from the start of the race, and shows it to everyone ----
+  function finish(tm, wk) {
+    if (!race || !ws || ws.readyState !== 1) return;
+    try { ws.send(JSON.stringify({ t: 'fin', wk: +Math.max(0, Math.min(12, num(wk))).toFixed(1) })); } catch (e) {}
   }
 
   // ---- leaving: take your rider off the road ----
   function leaveNow() {
     if (closed) return; closed = true;
-    if (es) es.close(); if (esR) esR.close();
-    if (S.room && auth) try { post(fbUrl(`riders/${S.room}/${S.uid}`, auth), undefined, 'DELETE', true).catch(() => {}); } catch (e) {}
+    if (ws) { try { ws.send(JSON.stringify({ t: 'bye' })); ws.close(1000, 'bye'); } catch (e) {} ws = null; }
     for (const r of riders.values()) unbuild(r);
     removeEventListener('pagehide', leaveNow);
   }

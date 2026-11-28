@@ -1,31 +1,31 @@
 // main.js — the shared ENGINE: start screen, then builds the chosen map (maps/*.js) and runs the ride.
 import * as THREE from 'three';
-import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm } from './world.js?v=82';
-import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=82';
-import { MAPS } from '../maps/index.js?v=82';
-import { buildForest } from './trees.js?v=82';
-import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=82';
-import { makeTerrainMaterial } from './terrainMaterial.js?v=82';
-import { buildWalls } from './walls.js?v=82';
-import { buildFinish, buildKomMarkers } from './finish.js?v=82';
-import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=82';
-import { makePauseMenu } from './pausemenu.js?v=82';
-import { makeRemote } from './remote.js?v=82';
-import { makeNet, NET_MAX } from './net.js?v=82';
-import { layoutHouses } from './housegen.js?v=82';
-import { buildHouses } from './houses.js?v=82';
-import { buildBike } from './bike.js?v=82';
-import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=82';
-import { showHome } from './home.js?v=82';
-import { loadRider } from './rider.js?v=82';
-import { RIDING_STYLES } from './riderpose.js?v=82';
-import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=82';
-import { trainer, setErg, setSim } from './trainer.js?v=82';
-import { initDevices } from './devices.js?v=82';
-import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=82';
-import { mi, mph, ft, ftStr, shortDist } from './units.js?v=82';
-import { getKit, paintById, addMeters } from './kits.js?v=82';
-import { heightScale } from './rider.js?v=82';
+import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm } from './world.js?v=83';
+import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=83';
+import { MAPS } from '../maps/index.js?v=83';
+import { buildForest } from './trees.js?v=83';
+import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=83';
+import { makeTerrainMaterial } from './terrainMaterial.js?v=83';
+import { buildWalls } from './walls.js?v=83';
+import { buildFinish, buildKomMarkers } from './finish.js?v=83';
+import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=83';
+import { makePauseMenu } from './pausemenu.js?v=83';
+import { makeRemote } from './remote.js?v=83';
+import { makeNet, NET_MAX } from './net.js?v=83';
+import { layoutHouses } from './housegen.js?v=83';
+import { buildHouses } from './houses.js?v=83';
+import { buildBike } from './bike.js?v=83';
+import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=83';
+import { showHome } from './home.js?v=83';
+import { loadRider } from './rider.js?v=83';
+import { RIDING_STYLES } from './riderpose.js?v=83';
+import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=83';
+import { trainer, setErg, setSim } from './trainer.js?v=83';
+import { initDevices } from './devices.js?v=83';
+import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=83';
+import { mi, mph, ft, ftStr, shortDist } from './units.js?v=83';
+import { getKit, paintById, addMeters } from './kits.js?v=83';
+import { heightScale } from './rider.js?v=83';
 
 const $ = (id) => document.getElementById(id);
 const status = (t) => { $('loading').textContent = t; };
@@ -292,12 +292,13 @@ if (LATE) ride.t = LATE;                                                        
 ride.finishT = null;
 // riding together online: in races and free rides you see the other riders on your route (no computer riders)
 let GRID_D = 0, netFullShown = false;
+const netOn = () => !!NET && (NET.state === 'live' || NET.state === 'reconnecting');   // a short drop still counts as online
 const NET = OPTS.mode === 'workout' ? null : makeNet({
-  R, mode: RACE_CFG ? 'race' : 'free', course: MAP.id, raceStart: RACE_CFG ? RACE_CFG.start : 0, lapLen: R.length, roadHalf: WORLD.roadHalf,
+  R, mode: RACE_CFG ? 'race' : 'free', course: MAP.id, raceStart: RACE_CFG ? RACE_CFG.start : 0, tot: RACE_CFG ? RACE_TOTAL : 0, lapLen: R.length, roadHalf: WORLD.roadHalf,
   me: { n: (PROFILE.name || '').trim() || 'Rider', c: PROFILE.country || '', k: getKit().id, pt: paintById(BIKE_CHOICE.color).color, fr: BIKE_CHOICE.frame, wh: BIKE_CHOICE.wheels, cm: PROFILE.cm },
   scene, sampleRoute, placeOnRoad, buildBike, loadRider, anisotropy: renderer.capabilities.getMaxAnisotropy(),
   onChange: () => {
-    const on = NET && NET.state === 'live' && (RACE_CFG || NET.count > 0); $('raceBoard').hidden = !on;
+    const on = netOn() && (RACE_CFG || NET.count > 0); $('raceBoard').hidden = !on;
     if (NET && NET.state === 'full' && !netFullShown) { netFullShown = true; banner('This race is full', `${NET_MAX} riders are already in. You'll ride it on your own.`); }
   },
 });
@@ -406,7 +407,7 @@ function showFinish() {
   playSfx('finish');
   const myWk = (ride.finishE ?? ride.E) / Math.max(1, ride.finishT ?? ride.t) / PROFILE.kg;
   if (NET) NET.finish(ride.finishT ?? ride.t, myWk);
-  if (!NET || NET.state !== 'live') { banner('Finished!', `${RACE_CFG.name} · ${mi(RACE_TOTAL)} mi in ${fmtTime(ride.finishT ?? ride.t)}`); return; }
+  if (!netOn()) { banner('Finished!', `${RACE_CFG.name} · ${mi(RACE_TOTAL)} mi in ${fmtTime(ride.finishT ?? ride.t)}`); return; }
   const place = NET.standings(playerState()).findIndex((r) => r.me) + 1;
   banner(place === 1 ? 'You won!' : `${ordinal(place)} place`, `${RACE_CFG.name} · ${fmtTime(ride.finishT ?? ride.t)}`);
   setTimeout(() => { $('results').hidden = false; drawResults(); }, 2500);
@@ -417,7 +418,7 @@ const playerState = () => ({ d: ride.d, lane: ride.lane, v: ride.v, pd: ride.P >
 const escH = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const flagE = (cc) => (/^[A-Z]{2}$/.test(cc || '') ? String.fromCodePoint(...[...cc].map((c) => 0x1f1a5 + c.charCodeAt(0))) : '');
 function drawResults() {
-  if ($('results').hidden || !NET || NET.state !== 'live') return;
+  if ($('results').hidden || !netOn()) return;
   const st = NET.standings(playerState()), me = st.findIndex((r) => r.me) + 1;
   $('resTitle').innerHTML = me === 1 ? 'Winner! <span>1st</span>' : `You finished <span>${ordinal(me)}</span>`;
   $('resSub').textContent = `${RACE_CFG.name} · ${mi(RACE_TOTAL)} mi · ${st.length} riders`;
@@ -432,7 +433,7 @@ $('resRide').onclick = () => { $('results').hidden = true; };
 $('resHome').onclick = () => { location.hash = ''; };
 // live positions: you, the leaders, and the riders right around you, with time gaps
 function drawBoard() {
-  if (!NET || NET.state !== 'live' || $('raceBoard').hidden) return;
+  if (!netOn() || $('raceBoard').hidden) return;
   if (!RACE_CFG) {                                                               // free ride: the riders around you
     const near = NET.nearby(playerState(), 6);
     $('rbPos').textContent = String(NET.count); $('rbOf').textContent = ride.draft > 0.12 ? 'In the draft' : NET.count === 1 ? 'Rider here' : 'Riders here';
@@ -661,7 +662,7 @@ function placeEmote() {
   emoteEl.style.opacity = ''; emoteEl.style.left = ((emoteV.x + 1) / 2 * innerWidth) + 'px'; emoteEl.style.top = ((1 - emoteV.y) / 2 * innerHeight) + 'px';
 }
 function racePlace() {
-  if (!NET || NET.state !== 'live') return {};
+  if (!netOn()) return {};
   const st = NET.standings(playerState()); return { pl: st.findIndex((r) => r.me) + 1, of: st.length };
 }
 function remoteState() {
