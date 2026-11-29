@@ -1,6 +1,6 @@
 // maps/alpine.js — MOUNTAIN MAP: valley start -> hairpin climb up the south face -> balcony road
 // along the contour near the top -> faster hairpin descent -> valley road home.
-import { hash, fbm, ridged, smooth, gauss } from '../js/noise.js?v=103';
+import { hash, fbm, ridged, smooth, gauss } from '../js/noise.js?v=104';
 
 export const ALPINE = (() => {
   const world = {
@@ -130,6 +130,7 @@ export const ALPINE = (() => {
     routePolyline: () => routePolyline(),
     roadTint: 0x868c96,   // darker, cooler tarmac
     textures: { road: 'asphalt_02', grass: 'meadow', dirt: 'sparse_grass', rock: 'rocks_ground_04' },
+    detail: { texture: 'meadow', meters: 0.9, strength: 0.5 },
     tints: { grass: [0.9, 0.95, 0.9], dirt: [0.92, 1.0, 0.9], rock: [0.74, 0.74, 0.77] },   // rock a touch darker so the faces read as grey stone, not glare
     sky: {
       color: 0xc4d9e6, fogNear: 220, fogFar: 4600,   // misty peaks

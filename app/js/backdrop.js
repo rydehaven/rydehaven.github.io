@@ -3,7 +3,7 @@
 // peaks: warm layered rock, dark gullies, snow streaks, meadows and woods on the lower slopes (painted per vertex,
 // with a real rock scan's relief on top). It starts below the land's edge and rises out of sight of the road.
 import * as THREE from 'three';
-import { fbm, ridged, smooth } from './noise.js?v=103';
+import { fbm, ridged, smooth } from './noise.js?v=104';
 
 export function backdropHeight(cfg, x, z) {
   const r = Math.hypot(x, z), { inner, outer, base = 150, peak = 1400, seed = 5 } = cfg;
@@ -30,7 +30,7 @@ export function buildBackdrop({ scene, cfg, lib, loadSlot, fine = true }) {
   const idx = [];
   for (let j = 0; j < RN - 1; j++) for (let i = 0; i < AN; i++) {
     const a = j * AN + i, b = j * AN + (i + 1) % AN, c = (j + 1) * AN + i, d = (j + 1) * AN + (i + 1) % AN;
-    idx.push(a, c, b, b, c, d);
+    idx.push(a, b, c, b, d, c);   // wound so the faces (and their normals) point up at the sky
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -39,10 +39,10 @@ export function buildBackdrop({ scene, cfg, lib, loadSlot, fine = true }) {
 
   // painted colours: warm tan rock in layers, dark gullies and bright ridges, snow streaks up high, meadow and woods low down
   const nor = g.attributes.normal.array, H = (i, j) => pos[(Math.min(RN - 1, Math.max(0, j)) * AN + ((i + AN) % AN)) * 3 + 1];
-  const ROCK = [0.64, 0.5, 0.44], ROCK2 = [0.47, 0.39, 0.37], SNOW = [0.97, 0.97, 1.0], MEAD = [0.36, 0.45, 0.22], WOOD = [0.16, 0.25, 0.14];
+  const ROCK = [0.58, 0.58, 0.6], ROCK2 = [0.42, 0.42, 0.45], SNOW = [0.97, 0.97, 1.0], MEAD = [0.38, 0.5, 0.22], WOOD = [0.15, 0.26, 0.13];   // grey stone
   const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   for (let j = 0; j < RN; j++) for (let i = 0; i < AN; i++) {
-    const o = j * AN + i, x = pos[o * 3], y = pos[o * 3 + 1], z = pos[o * 3 + 2], ny = nor[o * 3 + 1];
+    const o = j * AN + i, x = pos[o * 3], y = pos[o * 3 + 1], z = pos[o * 3 + 2], ny = Math.abs(nor[o * 3 + 1]);   // (abs: the ring is wound so its normals point down)
     const n = fbm(x / 260, z / 260, 3, 19), n2 = fbm(x / 70, z / 70, 3, 29);
     const cav = (H(i - 1, j) + H(i + 1, j) + H(i, j - 1) + H(i, j + 1)) / 4 - y;     // >0 in gullies, <0 on ridges
     // rock: two tones in sloping layers, lit ridges, shadowed gullies
@@ -55,9 +55,15 @@ export function buildBackdrop({ scene, cfg, lib, loadSlot, fine = true }) {
     c = c.map((v) => v * (1 - 0.5 * Math.max(0, occ) + 0.22 * Math.max(0, -occ)));
     // snow: from the snow line up, on anything not too steep, with streaks running down the gullies
     const streak = Math.max(0, occ) * 0.6 + (n2 - 0.5) * 0.8;
-    const sn = smooth(snowFrom - 80, snowFrom + 220, y + (n - 0.5) * 320 + streak * 180) * smooth(0.3, 0.62, ny + streak * 0.35);
-    // meadow and woods on gentle low slopes
-    const low = smooth(snowFrom - 300, snowFrom - 520, y + (n - 0.5) * 240) * smooth(0.7, 0.88, ny);
+    const sn = Math.max(
+      smooth(snowFrom - 80, snowFrom + 220, y + (n - 0.5) * 320 + streak * 180) * smooth(0.3, 0.62, ny + streak * 0.35),   // streaks and ledges
+      smooth(snowFrom + 120, snowFrom + 300, y + (n2 - 0.5) * 160) * smooth(0.05, 0.25, ny));                               // caps on the summits
+    // green: meadows and woods on the lower slopes, reaching up the mountains in tongues, plus grassy ledges and
+    // patches high among the rock (so green shows through the grey)
+    const reach = (fbm(x / 500, z / 500, 3, 37) - 0.5) * 420;
+    const lowSlopes = smooth(snowFrom - 120, snowFrom - 420, y + (n - 0.5) * 240 - reach) * smooth(0.42, 0.62, ny);
+    const ledges = smooth(0.55, 0.72, fbm(x / 120, z / 120, 3, 43)) * smooth(0.5, 0.7, ny) * smooth(snowFrom + 60, snowFrom - 160, y);
+    const low = Math.max(lowSlopes, ledges * 0.85);
     const wood = smooth(0.42, 0.58, fbm(x / 300, z / 300, 3, 23)) * low;
     let grass = mix(MEAD, WOOD, wood); grass = grass.map((v) => v * (0.85 + 0.3 * n2));
     c = mix(c, grass, low); c = mix(c, SNOW, sn);
@@ -85,12 +91,12 @@ export function buildBackdrop({ scene, cfg, lib, loadSlot, fine = true }) {
         float avg = dot(textureLod(tRock, vec2(0.5), 12.0).rgb, vec3(0.299, 0.587, 0.114));
         float d = rockLum(vBP, w, 1.0 / 60.0) * 0.55 + rockLum(vBP, w, 1.0 / 14.0) * 0.45;
         float k = clamp(d / max(avg, 0.02), 0.45, 1.7);
-        float isRock = smoothstep(0.08, 0.25, diffuseColor.r - diffuseColor.g + 0.12);   // snow and grass keep most of their own look
+        float isRock = (1.0 - smoothstep(0.0, 0.05, diffuseColor.g - diffuseColor.r)) * (1.0 - smoothstep(0.55, 0.8, diffuseColor.b));   // grass and snow keep most of their own look
         diffuseColor.rgb *= mix(mix(1.0, k, 0.35), k, isRock);
       }`)
-      .replace('#include <fog_fragment>', '#ifdef USE_FOG\n float fogF = smoothstep( fogNear, fogFar * 1.2, vFogDepth ) * 0.82;\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * vec3(1.1, 0.98, 0.9), fogF );\n#endif');
+      .replace('#include <fog_fragment>', '#ifdef USE_FOG\n float fogF = smoothstep( fogNear, fogFar * 1.2, vFogDepth ) * 0.82;\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogF );\n#endif');
   };
-  mat.customProgramCacheKey = () => 'backdrop-v3';   // rock texture + warm, deep haze (far ranges fade back in layers)
+  mat.customProgramCacheKey = () => 'backdrop-v4';   // rock texture + warm, deep haze (far ranges fade back in layers)
   const mesh = new THREE.Mesh(g, mat);
   mesh.name = 'backdrop'; mesh.receiveShadow = false; mesh.castShadow = false;
   scene.add(mesh);
