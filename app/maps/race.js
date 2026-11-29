@@ -4,7 +4,7 @@
 //
 // Unlike the other maps, the ELEVATION PROFILE is designed by hand (PROFILE below) and the land is
 // shaped around the road, so every climb is exactly as long and steep as written here.
-import { fbm, smooth } from '../js/noise.js?v=97';
+import { fbm, smooth } from '../js/noise.js?v=98';
 
 export const RACE = (() => {
   // ---- the lap, segment by segment: [length m, climb m, climb name or null] ----
@@ -131,7 +131,7 @@ export const RACE = (() => {
     const kn = fbm(x / 170 + 11, z / 170 - 5, 4, 65), sw = fbm(x / 60 - 3, z / 60 + 8, 3, 66);
     h += (14 * (kn - 0.5) + 10 * Math.pow(Math.max(0, kn - 0.45), 2) * 4 + 4.5 * (sw - 0.5)) * wave;
     const r = Math.hypot(x, z), rw = r + 700 * (fbm(x / 700, z / 700, 3, 63) - 0.5);
-    h += smooth(maxR + 120, maxR + 420, rw) * (75 + 115 * fbm(x / 300 + 9, z / 300, 4, 64)) * keep;  // low wooded hills at the valley's edge (the photo's mountains rise behind)
+    h += smooth(maxR + 120, maxR + 420, rw) * (80 + 220 * fbm(x / 300 + 9, z / 300, 4, 64)) * keep;  // hills closing the horizon
     return h;
   }
 
@@ -152,7 +152,7 @@ export const RACE = (() => {
       rockSlope: [0.42, 0.6], // rock only on really steep ground, so the hills stay green
     },
     // color grade per terrain layer: pushes the dry Poly Haven grass toward summer green
-    tints: { grass: [0.8, 0.86, 0.8], dirt: [0.9, 1.0, 0.9], rock: [0.92, 1.05, 0.92] },
+    tints: { grass: [0.9, 0.95, 0.9], dirt: [0.9, 1.0, 0.9], rock: [0.92, 1.05, 0.92] },
     naturalHeight,
     routePolyline: () => ({ pts: PTS, hairpins: 0 }),
     elevation: (frac) => profileY(frac * T),   // designed profile (frac = 0..1 around the lap)
@@ -164,8 +164,6 @@ export const RACE = (() => {
     // { d: 6240, side: 1, off: 27, W: 7.5, L: 14, Hw: 3.2, pitch: 48, chimneys: 2, gable: 'stone', jitter: -3 },
     // { d: 6460, side: -1, off: 24, W: 6, L: 9, Hw: 2.85, pitch: 55, chimneys: 0, gable: 'wood', jitter: 8 },
     // { d: 6640, side: 1, off: 19, W: 7, L: 11, Hw: 3.0, pitch: 50, chimneys: 1, gable: 'stone', jitter: -5 },
-    // a ring of big rocky, snow-capped mountains around the valley (js/backdrop.js)
-    // backdrop: { inner: 2250, outer: 7600, base: 170, peak: 1500, snowFrom: 1080, seed: 5 },   // made-up mountains: off, the photo sky has real ones
     houses: [],
     houseTextures: { stone: 'castle_wall_slates', brick: 'medieval_red_brick', wood: 'roof_planks', thatch: 'reed_roof_03', ridge: 'reed_roof_03_ridge' },
     walls: { wall: 'fort_wall', cap: 'fort_trim', cutMin: 2.2, fillMin: 3 },   // only where the road really cuts in / sits up high
@@ -175,12 +173,10 @@ export const RACE = (() => {
     // fields: rocky_terrain_02 gives stones, patches and variation; grass_ground adds fine grass up close
     detail: { texture: 'meadow', meters: 0.9, strength: 0.5 },
     sky: {
-      color: 0xc4d9e6, fogNear: 400, fogFar: 9000,   // light haze: the photo's mountains carry their own
-      // Poly Haven "Alps Field" (CC0): a real Alpine valley. Lighting comes from the 1K HDR; what you see on the
-      // horizon is the 4K photo (alps_field_4k.jpg = the HDR x photoScale, as an ordinary picture, so it stays small)
-      hdr: 'textures/sky/alps_field_1k.hdr', photo: 'textures/sky/alps_field_4k.jpg', photoScale: 0.6,
-      exposure: 1.0, sunIntensity: 2.4, sunColor: 0xfff1e0,  // clear spring daylight
-      brightness: 0.85,  // sky background brightness
+      color: 0xc4d9e6, fogNear: 180, fogFar: 3400,   // soft haze on the far hills
+      hdr: 'textures/sky/citrus_orchard_puresky_2k.hdr',   // Poly Haven Citrus Orchard (Pure Sky): sunrise, partly cloudy
+      exposure: 1.0, sunIntensity: 2.0, sunColor: 0xffe2c0, // low warm sunrise light
+      brightness: 0.42,  // sky background brightness (the photo is very bright; 1.0 looks washed-out white)
     },
   };
 })();

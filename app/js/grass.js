@@ -4,7 +4,7 @@
 // the tufts within reach are copied into one InstancedMesh, so the GPU draws them all in a single call.
 // The blades fade down into the ground near the edge of the patch, so it never pops in.
 import * as THREE from 'three';
-import { heightAt } from './world.js?v=97';
+import { heightAt } from './world.js?v=98';
 
 const CELL = 8;                                   // m
 
@@ -67,15 +67,18 @@ export function makeGrass({ scene, T, world, tint, density = 1, radius = 80, sha
       #else
         vec2 ip = vec2(0.0);
       #endif
-      float fade = 1.0 - smoothstep(uR * 0.3, uR, distance(ip, cameraPosition.xz));   // long, gentle fade: no visible edge   // shrink into the ground at the edge
+      // far edge: tufts don't grow up out of the ground as you ride closer (that looked like grass "generating");
+      // each one is simply there or not, at its own random distance, so the edge is scattered and hard to see
+      float fade = 1.0 - smoothstep(uR * 0.55, uR, distance(ip, cameraPosition.xz));
+      float pick = fract(sin(dot(ip, vec2(12.9898, 78.233))) * 43758.5453);
       float hh = transformed.y * 1.6;
       float gust = sin(uTime * 1.6 + ip.x * 0.21 + ip.y * 0.17) * 0.6 + sin(uTime * 2.7 + ip.x * 0.63 - ip.y * 0.41) * 0.4;
       transformed.x += gust * 0.07 * hh * hh;
       transformed.z += gust * 0.03 * hh * hh;
-      transformed.y *= fade;
+      if (pick > fade) transformed *= 0.0;                         // hidden: shrinks to a point, draws nothing
     `);
   };
-  mat.customProgramCacheKey = () => 'ek-grass';
+  mat.customProgramCacheKey = () => 'ek-grass-v2';
   // both sides of a blade catch the light the same way (otherwise the back of every blade looks dark)
   const ob = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
