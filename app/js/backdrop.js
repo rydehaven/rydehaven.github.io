@@ -3,7 +3,7 @@
 // peaks: warm layered rock, dark gullies, snow streaks, meadows and woods on the lower slopes (painted per vertex,
 // with a real rock scan's relief on top). It starts below the land's edge and rises out of sight of the road.
 import * as THREE from 'three';
-import { fbm, ridged, smooth } from './noise.js?v=94';
+import { fbm, ridged, smooth } from './noise.js?v=95';
 
 export function backdropHeight(cfg, x, z) {
   const r = Math.hypot(x, z), { inner, outer, base = 150, peak = 1400, seed = 5 } = cfg;
@@ -61,7 +61,7 @@ export function buildBackdrop({ scene, cfg, lib, loadSlot, fine = true }) {
     const wood = smooth(0.42, 0.58, fbm(x / 300, z / 300, 3, 23)) * low;
     let grass = mix(MEAD, WOOD, wood); grass = grass.map((v) => v * (0.85 + 0.3 * n2));
     c = mix(c, grass, low); c = mix(c, SNOW, sn);
-    col.set(c, o * 3);
+    col.set(c.map((v) => Math.pow(v, 2.2)), o * 3);   // colours above are picked by eye (sRGB); the renderer wants linear
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });

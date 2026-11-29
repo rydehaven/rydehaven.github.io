@@ -3,7 +3,7 @@
 // a race has its own room, and a free ride shares a room with everyone on the same route.
 // The database's security rules (see FIREBASE-SETUP.md) check every message: 140 characters max, your own
 // rider id, the server's clock, and no more than one message every 2 seconds per rider.
-import { isKid } from './agree.js?v=94';
+import { isKid } from './agree.js?v=95';
 
 // ----- switch chat on: paste the two values from your Firebase project here -----
 export const CHAT_CONFIG = {
