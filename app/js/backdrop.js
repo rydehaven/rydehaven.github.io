@@ -3,7 +3,7 @@
 // peaks: warm layered rock, dark gullies, snow streaks, meadows and woods on the lower slopes (painted per vertex,
 // with a real rock scan's relief on top). It starts below the land's edge and rises out of sight of the road.
 import * as THREE from 'three';
-import { fbm, ridged, smooth } from './noise.js?v=98';
+import { fbm, ridged, smooth } from './noise.js?v=99';
 
 export function backdropHeight(cfg, x, z) {
   const r = Math.hypot(x, z), { inner, outer, base = 150, peak = 1400, seed = 5 } = cfg;
@@ -14,7 +14,7 @@ export function backdropHeight(cfg, x, z) {
   const crest = ridged(x / 1700, z / 1700, 6, seed);                              // long ridges and summits
   const faces = ridged(x / 420, z / 420, 4, seed + 21);                           // gullies and buttresses on the faces
   const detail = fbm(x / 160, z / 160, 4, seed + 11);
-  const h = peak * (0.3 + 0.7 * big) * (0.45 * massif + 0.75 * Math.pow(crest, 1.6)) + 230 * faces * crest + 70 * detail;
+  const h = peak * (0.3 + 0.7 * big) * (0.45 * massif + 0.75 * Math.pow(crest, 1.6)) + 140 * faces * crest + 60 * detail;
   return base * 0.6 + rise * (base + h) - (1 - rise) * 120;
 }
 
@@ -43,25 +43,22 @@ export function buildBackdrop({ scene, cfg, lib, loadSlot, fine = true }) {
   const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   for (let j = 0; j < RN; j++) for (let i = 0; i < AN; i++) {
     const o = j * AN + i, x = pos[o * 3], y = pos[o * 3 + 1], z = pos[o * 3 + 2], ny = nor[o * 3 + 1];
-    const n = fbm(x / 260, z / 260, 3, 19), n2 = fbm(x / 70, z / 70, 3, 29), n3 = fbm(x / 22, z / 22, 2, 31);
+    const n = fbm(x / 260, z / 260, 3, 19), n2 = fbm(x / 70, z / 70, 3, 29);
     const cav = (H(i - 1, j) + H(i + 1, j) + H(i, j - 1) + H(i, j + 1)) / 4 - y;     // >0 in gullies, <0 on ridges
     // rock: two tones in sloping layers, lit ridges, shadowed gullies
     const band = 0.5 + 0.5 * Math.sin(y / 38 + n * 7 + x / 900);
-    let c = mix(ROCK, ROCK2, band * 0.5 + n2 * 0.3 + n3 * 0.2);
-    c = c.map((v) => v * (0.82 + 0.36 * n3));                                        // fine speckle: cracks, scree, lichen
+    let c = mix(ROCK, ROCK2, band * 0.6 + n2 * 0.4);
     const occ = Math.max(-1, Math.min(1, cav / 25));
     c = c.map((v) => v * (1 - 0.5 * Math.max(0, occ) + 0.22 * Math.max(0, -occ)));
     // snow: from the snow line up, on anything not too steep, with streaks running down the gullies
     const streak = Math.max(0, occ) * 0.6 + (n2 - 0.5) * 0.8;
-    const sn = Math.max(
-      smooth(snowFrom - 80, snowFrom + 220, y + (n - 0.5) * 320 + streak * 180) * smooth(0.3, 0.62, ny + streak * 0.35),   // streaks and ledges
-      smooth(snowFrom + 220, snowFrom + 420, y + (n2 - 0.5) * 160) * smooth(0.12, 0.35, ny + (n3 - 0.5) * 0.3));          // caps on the summits
+    const sn = smooth(snowFrom - 80, snowFrom + 220, y + (n - 0.5) * 320 + streak * 180) * smooth(0.3, 0.62, ny + streak * 0.35);
     // meadow and woods on gentle low slopes
     const low = smooth(snowFrom - 300, snowFrom - 520, y + (n - 0.5) * 240) * smooth(0.7, 0.88, ny);
     const wood = smooth(0.42, 0.58, fbm(x / 300, z / 300, 3, 23)) * low;
     let grass = mix(MEAD, WOOD, wood); grass = grass.map((v) => v * (0.85 + 0.3 * n2));
     c = mix(c, grass, low); c = mix(c, SNOW, sn);
-    col.set(c.map((v) => Math.pow(v, 2.2)), o * 3);   // colours above are picked by eye (sRGB); the renderer wants linear
+    col.set(c, o * 3);
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
@@ -74,7 +71,7 @@ export function buildBackdrop({ scene, cfg, lib, loadSlot, fine = true }) {
   // fine rock relief from a real rock scan's normal map (Poly Haven rocky_terrain_03)
   const slot = lib && lib[cfg.rockTex || 'rocky_terrain_03'];
   if (slot && loadSlot) loadSlot(slot).then((got) => {
-    if (got.nor) { got.nor.wrapS = got.nor.wrapT = THREE.RepeatWrapping; mat.normalMap = got.nor; mat.normalScale.set(2.2, 2.2); mat.needsUpdate = true; }
+    if (got.nor) { got.nor.wrapS = got.nor.wrapT = THREE.RepeatWrapping; mat.normalMap = got.nor; mat.normalScale.set(1.6, 1.6); mat.needsUpdate = true; }
   }).catch(() => {});
   return mesh;
 }

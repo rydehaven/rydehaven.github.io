@@ -80,8 +80,8 @@ vec3 tcol = vec3(0.0);
 if (sw.x > 0.003) {   // grass: natural patches so far fields aren't one flat green (darker hollows, sunny yellow-green, cooler lush bits)
   vec3 gc = twoScale(tDiff0, wuv * tScale.x).rgb * tTint0 * tDet;
   float g1 = gNoise(vTriP.xz / 140.0 + 3.7), g2 = gNoise(vTriP.xz / 45.0 + 9.1), g3 = gNoise(vTriP.xz / 300.0 - 4.2);
-  gc *= mix(0.72, 1.12, g1 * 0.65 + g2 * 0.35);
-  gc *= mix(vec3(0.88, 0.98, 1.08), vec3(1.14, 1.04, 0.8), smoothstep(0.2, 0.85, g3));
+  gc *= mix(0.86, 1.1, g1 * 0.7 + g2 * 0.3);
+  gc *= mix(vec3(0.92, 1.0, 1.06), vec3(1.1, 1.04, 0.86), smoothstep(0.25, 0.8, g3));
   tcol += gc * sw.x;
 }
 if (sw.y > 0.003) tcol += mix(twoScale(tDiff1, wuv * tScale.y).rgb, textureLod(tDiff1, vec2(0.5), 12.0).rgb, rFar) * tTint1 * sw.y;
@@ -141,6 +141,6 @@ normal = normalize(tbn * mapN);`;
       .replace('#include <normal_fragment_maps>', normFrag);
   };
   if (hq) mat.defines = { TERRAIN_HQ: 1 };
-  mat.customProgramCacheKey = () => 'terrain-splat-v16' + (hq ? '-hq' : '');
+  mat.customProgramCacheKey = () => 'terrain-splat-v15' + (hq ? '-hq' : '');
   return { material: mat, uniforms: u };
 }

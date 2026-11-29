@@ -4,7 +4,7 @@
 //
 // Unlike the other maps, the ELEVATION PROFILE is designed by hand (PROFILE below) and the land is
 // shaped around the road, so every climb is exactly as long and steep as written here.
-import { fbm, smooth } from '../js/noise.js?v=98';
+import { fbm, smooth } from '../js/noise.js?v=99';
 
 export const RACE = (() => {
   // ---- the lap, segment by segment: [length m, climb m, climb name or null] ----
@@ -126,10 +126,6 @@ export const RACE = (() => {
     h += hills * fade * keep;
     h += 22 * (fbm(x / 420 + 3, z / 420 - 2, 4, 61) - 0.5) * fade * keep;            // rolling ground
     h += 3 * (fbm(x / 120, z / 120, 3, 62) - 0.5) * (0.5 + 0.5 * fade) * keep;      // small undulations
-    // wavy meadows: knolls, dips and swales so the fields never look like one flat sheet (none right beside the road)
-    const wave = smooth(22, 90, dR) * (0.55 + 0.45 * keep);
-    const kn = fbm(x / 170 + 11, z / 170 - 5, 4, 65), sw = fbm(x / 60 - 3, z / 60 + 8, 3, 66);
-    h += (14 * (kn - 0.5) + 10 * Math.pow(Math.max(0, kn - 0.45), 2) * 4 + 4.5 * (sw - 0.5)) * wave;
     const r = Math.hypot(x, z), rw = r + 700 * (fbm(x / 700, z / 700, 3, 63) - 0.5);
     h += smooth(maxR + 120, maxR + 420, rw) * (80 + 220 * fbm(x / 300 + 9, z / 300, 4, 64)) * keep;  // hills closing the horizon
     return h;
@@ -164,6 +160,8 @@ export const RACE = (() => {
     // { d: 6240, side: 1, off: 27, W: 7.5, L: 14, Hw: 3.2, pitch: 48, chimneys: 2, gable: 'stone', jitter: -3 },
     // { d: 6460, side: -1, off: 24, W: 6, L: 9, Hw: 2.85, pitch: 55, chimneys: 0, gable: 'wood', jitter: 8 },
     // { d: 6640, side: 1, off: 19, W: 7, L: 11, Hw: 3.0, pitch: 50, chimneys: 1, gable: 'stone', jitter: -5 },
+    // a ring of big rocky, snow-capped mountains around the valley (js/backdrop.js)
+    backdrop: { inner: 2250, outer: 7600, base: 170, peak: 1500, snowFrom: 1080, seed: 5 },
     houses: [],
     houseTextures: { stone: 'castle_wall_slates', brick: 'medieval_red_brick', wood: 'roof_planks', thatch: 'reed_roof_03', ridge: 'reed_roof_03_ridge' },
     walls: { wall: 'fort_wall', cap: 'fort_trim', cutMin: 2.2, fillMin: 3 },   // only where the road really cuts in / sits up high
@@ -173,7 +171,7 @@ export const RACE = (() => {
     // fields: rocky_terrain_02 gives stones, patches and variation; grass_ground adds fine grass up close
     detail: { texture: 'meadow', meters: 0.9, strength: 0.5 },
     sky: {
-      color: 0xc4d9e6, fogNear: 180, fogFar: 3400,   // soft haze on the far hills
+      color: 0xc4d9e6, fogNear: 250, fogFar: 6400,   // haze that softens the far mountains without hiding them
       hdr: 'textures/sky/citrus_orchard_puresky_2k.hdr',   // Poly Haven Citrus Orchard (Pure Sky): sunrise, partly cloudy
       exposure: 1.0, sunIntensity: 2.0, sunColor: 0xffe2c0, // low warm sunrise light
       brightness: 0.42,  // sky background brightness (the photo is very bright; 1.0 looks washed-out white)

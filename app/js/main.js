@@ -1,37 +1,37 @@
 // main.js — the shared ENGINE: start screen, then builds the chosen map (maps/*.js) and runs the ride.
 import * as THREE from 'three';
-import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm } from './world.js?v=98';
-import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=98';
-import { MAPS } from '../maps/index.js?v=98';
-import { buildForest } from './trees.js?v=98';
-import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=98';
-import { makeTerrainMaterial } from './terrainMaterial.js?v=98';
-import { buildWalls } from './walls.js?v=98';
-import { buildFinish, buildKomMarkers } from './finish.js?v=98';
-import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=98';
-import { makePauseMenu } from './pausemenu.js?v=98';
-import { makeRemote } from './remote.js?v=98';
-import { makeNet, NET_MAX } from './net.js?v=98';
-import { layoutHouses } from './housegen.js?v=98';
-import { buildHouses } from './houses.js?v=98';
-import { buildBike } from './bike.js?v=98';
-import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=98';
-import { showHome } from './home.js?v=98';
-import { loadRider } from './rider.js?v=98';
-import { RIDING_STYLES } from './riderpose.js?v=98';
-import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=98';
-import { trainer, setErg, setSim } from './trainer.js?v=98';
-import { initDevices } from './devices.js?v=98';
-import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=98';
-import { mi, mph, ft, ftStr, shortDist } from './units.js?v=98';
-import { getKit, paintById, addMeters } from './kits.js?v=98';
-import { heightScale } from './rider.js?v=98';
-import { ensureAgreed } from './agree.js?v=98';
-import { makeGrass } from './grass.js?v=98';
-import { makeDevRide } from './devride.js?v=98';
-import { makeRocks } from './rocks.js?v=98';
-import { buildBackdrop, backdropTreeSpots } from './backdrop.js?v=98';
-import { makeFx } from './fx.js?v=98';
+import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm } from './world.js?v=99';
+import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=99';
+import { MAPS } from '../maps/index.js?v=99';
+import { buildForest } from './trees.js?v=99';
+import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=99';
+import { makeTerrainMaterial } from './terrainMaterial.js?v=99';
+import { buildWalls } from './walls.js?v=99';
+import { buildFinish, buildKomMarkers } from './finish.js?v=99';
+import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=99';
+import { makePauseMenu } from './pausemenu.js?v=99';
+import { makeRemote } from './remote.js?v=99';
+import { makeNet, NET_MAX } from './net.js?v=99';
+import { layoutHouses } from './housegen.js?v=99';
+import { buildHouses } from './houses.js?v=99';
+import { buildBike } from './bike.js?v=99';
+import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=99';
+import { showHome } from './home.js?v=99';
+import { loadRider } from './rider.js?v=99';
+import { RIDING_STYLES } from './riderpose.js?v=99';
+import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=99';
+import { trainer, setErg, setSim } from './trainer.js?v=99';
+import { initDevices } from './devices.js?v=99';
+import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=99';
+import { mi, mph, ft, ftStr, shortDist } from './units.js?v=99';
+import { getKit, paintById, addMeters } from './kits.js?v=99';
+import { heightScale } from './rider.js?v=99';
+import { ensureAgreed } from './agree.js?v=99';
+import { makeGrass } from './grass.js?v=99';
+import { makeDevRide } from './devride.js?v=99';
+import { makeRocks } from './rocks.js?v=99';
+import { buildBackdrop, backdropTreeSpots } from './backdrop.js?v=99';
+import { makeFx } from './fx.js?v=99';
 
 const $ = (id) => document.getElementById(id);
 const status = (t) => { $('loading').textContent = t; };
@@ -261,7 +261,7 @@ function treeAt(x, z, variant, alt) {
   while (placements.length < TREE_N && tries++ < TREE_N * 25) {
     const x = (Math.random() - 0.5) * WORLD.size * 0.97, z = (Math.random() - 0.5) * WORLD.size * 0.97, g = gridIndex(T, x, z);
     if (nearHouse(x, z)) continue;                                          // keep gardens clear
-    if (T.dist[g] < 8 || T.normal[g * 3 + 1] < (T.dist[g] > 70 ? 0.6 : 0.86) || T.splat[g * 4 + 2] > 0.45 || T.splat[g * 4 + 3] > 0.05) continue;   // far hillsides can be steeper
+    if (T.dist[g] < 8 || T.normal[g * 3 + 1] < 0.86 || T.splat[g * 4 + 2] > 0.3 || T.splat[g * 4 + 3] > 0.05) continue;
     const hgt = T.height[g], thin = (hgt - (TREE_LINE - 120)) / 120;    // forest thins out toward the tree line
     if (hgt > TREE_LINE || Math.random() < thin) continue;
     if (fbm(x / 160, z / 160, 3, 21) < 0.42) continue;                   // forest patches + clearings
@@ -278,14 +278,6 @@ function treeAt(x, z, variant, alt) {
     if (fbm(x / 160, z / 160, 3, 21) >= 0.42) continue;                  // only outside the woods
     const alt = Math.max(0, Math.min(1, (T.height[g] - 250) / (TREE_LINE - 250)));
     placements.push(treeAt(x, z, alt < 0.3 && Math.random() < 0.8 ? TREE_KIND.broad() : TREE_KIND.spruce(), alt)); n++;
-  }
-  // thick woods on the hills around the edge of the valley, so the far slopes aren't bare green
-  const HILL_N = Math.round(TREE_N * 1.0);
-  for (let n = 0, t2 = 0; n < HILL_N && t2++ < HILL_N * 30;) {
-    const x = (Math.random() - 0.5) * WORLD.size * 0.97, z = (Math.random() - 0.5) * WORLD.size * 0.97, g = gridIndex(T, x, z);
-    if (T.dist[g] < 70 || nearHouse(x, z) || T.normal[g * 3 + 1] < 0.6 || T.splat[g * 4 + 2] > 0.5 || T.height[g] > TREE_LINE) continue;
-    if (fbm(x / 220 + 5, z / 220, 3, 27) < 0.36) continue;                // woods with meadows between
-    placements.push(treeAt(x, z, TREE_KIND.spruce(), 0)); n++;
   }
   // forests on the lower slopes of the mountains around the horizon
   for (const p of backdropTreeSpots(MAP.backdrop, Math.round(TREE_N * 0.45))) placements.push({ ...treeAt(p.x, p.z, TREE_KIND.spruce(), 0), y: p.y });
@@ -832,9 +824,8 @@ if (!hasSnow) $('slot-snow').style.display = 'none';
   el.addEventListener('drop', (e) => { e.preventDefault(); el.classList.remove('over'); take(e.dataTransfer.files[0]); });
 }
 const skyHorizon = new THREE.Color(0xc9d6df);
-let skyPhotoScale = 1;                 // a sky photo (JPG) is stored at HDR x photoScale; undo that when it's shown
 function setSkyBrightness(v) {        // background only; haze follows so far hills still melt into the sky
-  scene.backgroundIntensity = v / skyPhotoScale;
+  scene.backgroundIntensity = v;
   if (scene.background && scene.background.isTexture) scene.fog.color.copy(skyHorizon).multiplyScalar(v);
   $('skyBright').value = v; $('skyBrightVal').textContent = v.toFixed(2);
 }
@@ -852,11 +843,6 @@ function setSky(t) {
   setSkyBrightness(sky.brightness ?? 0.42);
   $('skyRow').hidden = false;
   $('skyChip').textContent = 'HDRI loaded'; $('skyChip').classList.add('on');
-  // a sharper photo for what you see (the HDR above still does the lighting)
-  if (sky.photo) new THREE.TextureLoader().load(sky.photo, (p) => {
-    p.mapping = THREE.EquirectangularReflectionMapping; p.colorSpace = THREE.SRGBColorSpace; p.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    skyPhotoScale = sky.photoScale || 1; scene.background = p; setSkyBrightness(sky.brightness ?? 0.42);
-  }, undefined, () => {});
 }
 if (innerWidth > 900) document.body.classList.add('panel-open');
 $('panelBtn').onclick = () => document.body.classList.toggle('panel-open');
