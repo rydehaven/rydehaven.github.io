@@ -1,37 +1,37 @@
 // main.js — the shared ENGINE: start screen, then builds the chosen map (maps/*.js) and runs the ride.
 import * as THREE from 'three';
-import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm } from './world.js?v=92';
-import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=92';
-import { MAPS } from '../maps/index.js?v=92';
-import { buildForest } from './trees.js?v=92';
-import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=92';
-import { makeTerrainMaterial } from './terrainMaterial.js?v=92';
-import { buildWalls } from './walls.js?v=92';
-import { buildFinish, buildKomMarkers } from './finish.js?v=92';
-import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=92';
-import { makePauseMenu } from './pausemenu.js?v=92';
-import { makeRemote } from './remote.js?v=92';
-import { makeNet, NET_MAX } from './net.js?v=92';
-import { layoutHouses } from './housegen.js?v=92';
-import { buildHouses } from './houses.js?v=92';
-import { buildBike } from './bike.js?v=92';
-import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=92';
-import { showHome } from './home.js?v=92';
-import { loadRider } from './rider.js?v=92';
-import { RIDING_STYLES } from './riderpose.js?v=92';
-import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=92';
-import { trainer, setErg, setSim } from './trainer.js?v=92';
-import { initDevices } from './devices.js?v=92';
-import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=92';
-import { mi, mph, ft, ftStr, shortDist } from './units.js?v=92';
-import { getKit, paintById, addMeters } from './kits.js?v=92';
-import { heightScale } from './rider.js?v=92';
-import { ensureAgreed } from './agree.js?v=92';
-import { makeGrass } from './grass.js?v=92';
-import { makeDevRide } from './devride.js?v=92';
-import { makeRocks } from './rocks.js?v=92';
-import { buildBackdrop, backdropTreeSpots } from './backdrop.js?v=92';
-import { makeFx } from './fx.js?v=92';
+import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm } from './world.js?v=93';
+import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=93';
+import { MAPS } from '../maps/index.js?v=93';
+import { buildForest } from './trees.js?v=93';
+import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=93';
+import { makeTerrainMaterial } from './terrainMaterial.js?v=93';
+import { buildWalls } from './walls.js?v=93';
+import { buildFinish, buildKomMarkers } from './finish.js?v=93';
+import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=93';
+import { makePauseMenu } from './pausemenu.js?v=93';
+import { makeRemote } from './remote.js?v=93';
+import { makeNet, NET_MAX } from './net.js?v=93';
+import { layoutHouses } from './housegen.js?v=93';
+import { buildHouses } from './houses.js?v=93';
+import { buildBike } from './bike.js?v=93';
+import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=93';
+import { showHome } from './home.js?v=93';
+import { loadRider } from './rider.js?v=93';
+import { RIDING_STYLES } from './riderpose.js?v=93';
+import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=93';
+import { trainer, setErg, setSim } from './trainer.js?v=93';
+import { initDevices } from './devices.js?v=93';
+import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=93';
+import { mi, mph, ft, ftStr, shortDist } from './units.js?v=93';
+import { getKit, paintById, addMeters } from './kits.js?v=93';
+import { heightScale } from './rider.js?v=93';
+import { ensureAgreed } from './agree.js?v=93';
+import { makeGrass } from './grass.js?v=93';
+import { makeDevRide } from './devride.js?v=93';
+import { makeRocks } from './rocks.js?v=93';
+import { buildBackdrop, backdropTreeSpots } from './backdrop.js?v=93';
+import { makeFx } from './fx.js?v=93';
 
 const $ = (id) => document.getElementById(id);
 const status = (t) => { $('loading').textContent = t; };
@@ -227,7 +227,7 @@ for (let cz = 0; cz < C; cz++) for (let cx = 0; cx < C; cx++) {
   chunks.push({ mesh, geos, x, z, r: per * T.sp * 0.71, level: 0 });
 }
 // big mountains around the horizon (maps that list a backdrop), in the same ground material as the land
-try { buildBackdrop({ scene, material: terrainMat.material, cfg: MAP.backdrop }); } catch (e) { console.warn('backdrop off', e); }
+try { buildBackdrop({ scene, cfg: MAP.backdrop, lib: TEXLIB, loadSlot: loadSlotFromConfig, fine: Q.grass > 0.6 }); } catch (e) { console.warn('backdrop off', e); }
 function updateTerrainLOD(cam) {
   for (const k of chunks) {
     const d = Math.max(0, Math.hypot(k.x - cam.x, k.z - cam.z) - k.r);
@@ -245,7 +245,8 @@ const placements = [];
 // tree kinds in the impostor atlas (trees.js): 0-5 spruce, 6-8 leafy trees, 9 birch, 10-11 bushes
 const TREE_KIND = {
   spruce: () => Math.floor(Math.random() * 6),
-  broad: () => (Math.random() < 0.2 ? 9 : 6 + Math.floor(Math.random() * 3)), bush: () => 10 + Math.floor(Math.random() * 2),
+  broad: () => Math.floor(Math.random() * 6),   // spruce only (leafy trees and birches were taken out)
+  bush: () => 10 + Math.floor(Math.random() * 2),
 };
 function treeAt(x, z, variant, alt) {
   const r = Math.random(), W = WORLD.trees;

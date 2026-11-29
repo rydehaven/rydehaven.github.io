@@ -1,9 +1,9 @@
 // backdrop.js — a ring of big rocky mountains far around the course (maps that ask for one: map.backdrop).
 // The playable land only reaches a few hundred metres past the road; this ring fills the horizon with real
-// peaks (grass low down, rock on the steep faces, snow on top), drawn with the same ground material as the land,
-// so the haze, light and textures match. It starts below the land's edge and rises out of sight of the road.
+// peaks: warm layered rock, dark gullies, snow streaks, meadows and woods on the lower slopes (painted per vertex,
+// with a real rock scan's relief on top). It starts below the land's edge and rises out of sight of the road.
 import * as THREE from 'three';
-import { fbm, ridged, smooth } from './noise.js?v=92';
+import { fbm, ridged, smooth } from './noise.js?v=93';
 
 export function backdropHeight(cfg, x, z) {
   const r = Math.hypot(x, z), { inner, outer, base = 150, peak = 1400, seed = 5 } = cfg;
@@ -18,14 +18,14 @@ export function backdropHeight(cfg, x, z) {
   return base * 0.6 + rise * (base + h) - (1 - rise) * 120;
 }
 
-export function buildBackdrop({ scene, material, cfg }) {
+export function buildBackdrop({ scene, cfg, lib, loadSlot, fine = true }) {
   if (!cfg) return null;
-  const AN = 900, RN = 110, { inner, outer } = cfg;
+  const AN = fine ? 1400 : 800, RN = fine ? 160 : 100, { inner, outer } = cfg, snowFrom = cfg.snowFrom ?? 900;
   const ring = []; for (let j = 0; j < RN; j++) { const t = j / (RN - 1); ring.push(inner + (outer - inner) * (t * t * 0.55 + t * 0.45)); }   // denser near the course
-  const V = AN * RN, pos = new Float32Array(V * 3), uv = new Float32Array(V * 2), col = new Float32Array(V * 3), snow = new Float32Array(V);
+  const V = AN * RN, pos = new Float32Array(V * 3), uv = new Float32Array(V * 2), col = new Float32Array(V * 3);
   for (let j = 0; j < RN; j++) for (let i = 0; i < AN; i++) {
     const a = (i / AN) * Math.PI * 2, r = ring[j], x = Math.cos(a) * r, z = Math.sin(a) * r, o = j * AN + i;
-    pos.set([x, backdropHeight(cfg, x, z), z], o * 3); uv.set([x, z], o * 2);
+    pos.set([x, backdropHeight(cfg, x, z), z], o * 3); uv.set([x / 55, z / 55], o * 2);
   }
   const idx = [];
   for (let j = 0; j < RN - 1; j++) for (let i = 0; i < AN; i++) {
@@ -36,20 +36,43 @@ export function buildBackdrop({ scene, material, cfg }) {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.setIndex(idx); g.computeVertexNormals();
-  // layer weights from height and steepness: meadow low, rock on steep faces and high up, snow in the high hollows
-  const nor = g.attributes.normal.array, snowFrom = cfg.snowFrom ?? 900;
-  for (let o = 0; o < V; o++) {
-    const x = pos[o * 3], y = pos[o * 3 + 1], z = pos[o * 3 + 2], ny = nor[o * 3 + 1], n = fbm(x / 260, z / 260, 3, 19);
-    let rock = Math.max(smooth(0.86, 0.66, ny), smooth(snowFrom - 450, snowFrom - 100, y + (n - 0.5) * 260));
-    let sn = smooth(snowFrom - 60, snowFrom + 200, y + (n - 0.5) * 300) * smooth(0.22, 0.5, ny + (n - 0.5) * 0.3);   // snow streaks: settles on ledges and gullies
-    rock = Math.min(1, rock) * (1 - sn); const grass = Math.max(0, 1 - rock - sn);
-    col.set([grass, 0, rock], o * 3); snow[o] = sn;
+
+  // painted colours: warm tan rock in layers, dark gullies and bright ridges, snow streaks up high, meadow and woods low down
+  const nor = g.attributes.normal.array, H = (i, j) => pos[(Math.min(RN - 1, Math.max(0, j)) * AN + ((i + AN) % AN)) * 3 + 1];
+  const ROCK = [0.56, 0.45, 0.39], ROCK2 = [0.4, 0.35, 0.33], SNOW = [0.97, 0.97, 1.0], MEAD = [0.36, 0.45, 0.22], WOOD = [0.16, 0.25, 0.14];
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  for (let j = 0; j < RN; j++) for (let i = 0; i < AN; i++) {
+    const o = j * AN + i, x = pos[o * 3], y = pos[o * 3 + 1], z = pos[o * 3 + 2], ny = nor[o * 3 + 1];
+    const n = fbm(x / 260, z / 260, 3, 19), n2 = fbm(x / 70, z / 70, 3, 29);
+    const cav = (H(i - 1, j) + H(i + 1, j) + H(i, j - 1) + H(i, j + 1)) / 4 - y;     // >0 in gullies, <0 on ridges
+    // rock: two tones in sloping layers, lit ridges, shadowed gullies
+    const band = 0.5 + 0.5 * Math.sin(y / 38 + n * 7 + x / 900);
+    let c = mix(ROCK, ROCK2, band * 0.6 + n2 * 0.4);
+    const occ = Math.max(-1, Math.min(1, cav / 25));
+    c = c.map((v) => v * (1 - 0.5 * Math.max(0, occ) + 0.22 * Math.max(0, -occ)));
+    // snow: from the snow line up, on anything not too steep, with streaks running down the gullies
+    const streak = Math.max(0, occ) * 0.6 + (n2 - 0.5) * 0.8;
+    const sn = smooth(snowFrom - 80, snowFrom + 220, y + (n - 0.5) * 320 + streak * 180) * smooth(0.3, 0.62, ny + streak * 0.35);
+    // meadow and woods on gentle low slopes
+    const low = smooth(snowFrom - 300, snowFrom - 520, y + (n - 0.5) * 240) * smooth(0.7, 0.88, ny);
+    const wood = smooth(0.42, 0.58, fbm(x / 300, z / 300, 3, 23)) * low;
+    let grass = mix(MEAD, WOOD, wood); grass = grass.map((v) => v * (0.85 + 0.3 * n2));
+    c = mix(c, grass, low); c = mix(c, SNOW, sn);
+    col.set(c, o * 3);
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  g.setAttribute('snow', new THREE.BufferAttribute(snow, 1));
-  const mesh = new THREE.Mesh(g, material);
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
+  // lighter haze than the land gets: enough to set the peaks back, not so much they wash out to a pale blur
+  mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n float fogF = smoothstep( fogNear, fogFar, vFogDepth ) * 0.6;\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogF );\n#endif'); };
+  mat.customProgramCacheKey = () => 'backdrop-haze-v1';
+  const mesh = new THREE.Mesh(g, mat);
   mesh.name = 'backdrop'; mesh.receiveShadow = false; mesh.castShadow = false;
   scene.add(mesh);
+  // fine rock relief from a real rock scan's normal map (Poly Haven rocky_terrain_03)
+  const slot = lib && lib[cfg.rockTex || 'rocky_terrain_03'];
+  if (slot && loadSlot) loadSlot(slot).then((got) => {
+    if (got.nor) { got.nor.wrapS = got.nor.wrapT = THREE.RepeatWrapping; mat.normalMap = got.nor; mat.normalScale.set(1.6, 1.6); mat.needsUpdate = true; }
+  }).catch(() => {});
   return mesh;
 }
 
