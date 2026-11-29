@@ -4,7 +4,7 @@
 //
 // Unlike the other maps, the ELEVATION PROFILE is designed by hand (PROFILE below) and the land is
 // shaped around the road, so every climb is exactly as long and steep as written here.
-import { fbm, smooth } from '../js/noise.js?v=93';
+import { fbm, smooth } from '../js/noise.js?v=94';
 
 export const RACE = (() => {
   // ---- the lap, segment by segment: [length m, climb m, climb name or null] ----
@@ -126,6 +126,10 @@ export const RACE = (() => {
     h += hills * fade * keep;
     h += 22 * (fbm(x / 420 + 3, z / 420 - 2, 4, 61) - 0.5) * fade * keep;            // rolling ground
     h += 3 * (fbm(x / 120, z / 120, 3, 62) - 0.5) * (0.5 + 0.5 * fade) * keep;      // small undulations
+    // wavy meadows: knolls, dips and swales so the fields never look like one flat sheet (none right beside the road)
+    const wave = smooth(22, 90, dR) * (0.55 + 0.45 * keep);
+    const kn = fbm(x / 170 + 11, z / 170 - 5, 4, 65), sw = fbm(x / 60 - 3, z / 60 + 8, 3, 66);
+    h += (14 * (kn - 0.5) + 10 * Math.pow(Math.max(0, kn - 0.45), 2) * 4 + 4.5 * (sw - 0.5)) * wave;
     const r = Math.hypot(x, z), rw = r + 700 * (fbm(x / 700, z / 700, 3, 63) - 0.5);
     h += smooth(maxR + 120, maxR + 420, rw) * (80 + 220 * fbm(x / 300 + 9, z / 300, 4, 64)) * keep;  // hills closing the horizon
     return h;
