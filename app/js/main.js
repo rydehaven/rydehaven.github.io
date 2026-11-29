@@ -1,32 +1,34 @@
 // main.js — the shared ENGINE: start screen, then builds the chosen map (maps/*.js) and runs the ride.
 import * as THREE from 'three';
-import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm } from './world.js?v=86';
-import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=86';
-import { MAPS } from '../maps/index.js?v=86';
-import { buildForest } from './trees.js?v=86';
-import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=86';
-import { makeTerrainMaterial } from './terrainMaterial.js?v=86';
-import { buildWalls } from './walls.js?v=86';
-import { buildFinish, buildKomMarkers } from './finish.js?v=86';
-import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=86';
-import { makePauseMenu } from './pausemenu.js?v=86';
-import { makeRemote } from './remote.js?v=86';
-import { makeNet, NET_MAX } from './net.js?v=86';
-import { layoutHouses } from './housegen.js?v=86';
-import { buildHouses } from './houses.js?v=86';
-import { buildBike } from './bike.js?v=86';
-import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=86';
-import { showHome } from './home.js?v=86';
-import { loadRider } from './rider.js?v=86';
-import { RIDING_STYLES } from './riderpose.js?v=86';
-import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=86';
-import { trainer, setErg, setSim } from './trainer.js?v=86';
-import { initDevices } from './devices.js?v=86';
-import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=86';
-import { mi, mph, ft, ftStr, shortDist } from './units.js?v=86';
-import { getKit, paintById, addMeters } from './kits.js?v=86';
-import { heightScale } from './rider.js?v=86';
-import { ensureAgreed } from './agree.js?v=86';
+import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm } from './world.js?v=87';
+import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=87';
+import { MAPS } from '../maps/index.js?v=87';
+import { buildForest } from './trees.js?v=87';
+import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=87';
+import { makeTerrainMaterial } from './terrainMaterial.js?v=87';
+import { buildWalls } from './walls.js?v=87';
+import { buildFinish, buildKomMarkers } from './finish.js?v=87';
+import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=87';
+import { makePauseMenu } from './pausemenu.js?v=87';
+import { makeRemote } from './remote.js?v=87';
+import { makeNet, NET_MAX } from './net.js?v=87';
+import { layoutHouses } from './housegen.js?v=87';
+import { buildHouses } from './houses.js?v=87';
+import { buildBike } from './bike.js?v=87';
+import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=87';
+import { showHome } from './home.js?v=87';
+import { loadRider } from './rider.js?v=87';
+import { RIDING_STYLES } from './riderpose.js?v=87';
+import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=87';
+import { trainer, setErg, setSim } from './trainer.js?v=87';
+import { initDevices } from './devices.js?v=87';
+import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=87';
+import { mi, mph, ft, ftStr, shortDist } from './units.js?v=87';
+import { getKit, paintById, addMeters } from './kits.js?v=87';
+import { heightScale } from './rider.js?v=87';
+import { ensureAgreed } from './agree.js?v=87';
+import { makeGrass } from './grass.js?v=87';
+import { makeFx } from './fx.js?v=87';
 
 const $ = (id) => document.getElementById(id);
 const status = (t) => { $('loading').textContent = t; };
@@ -242,6 +244,9 @@ const placements = [];
   }
 }
 const forest = buildForest({ scene, placements, aniso: renderer.capabilities.getMaxAnisotropy(), msaa: Q.msaa });
+// real 3D grass near the rider (Medium and High; how much is set when the ride starts, like the trees)
+let grass = null;
+try { grass = makeGrass({ scene, T, world: WORLD, tint: MAP.tints && MAP.tints.grass, density: Q.grass, radius: Q.grassR, shadows: Q.shadows }); } catch (e) { console.warn('grass off', e); grass = null; }
 buildHouses({ scene, layout: HOUSES, map: MAP, lib: TEXLIB, loadSlot: loadSlotFromConfig, aniso: renderer.capabilities.getMaxAnisotropy() });
 
 // ---------- stone retaining walls + parapets (maps that ask for them) ----------
@@ -800,12 +805,16 @@ loadHDR((MAP.sky && MAP.sky.hdr) || SKY.hdr).then((t) => {
 });
 
 // ---------- loop ----------
+// the cinematic look: sun flare (Medium and High), soft glow and warm colour grade (High)
+const FX = makeFx({ renderer, scene, camera, view: $('view'), sunDir: SUN_DIR, msaa: Q.msaa });
 function resize() {
   const w = $('view').clientWidth, h = $('view').clientHeight;
   renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); drawProfile();
+  FX.resize(w, h);
 }
 new ResizeObserver(resize).observe($('view'));
 resize();
+FX.setFlare(Q.flare); FX.setPost(Q.post);
 let s = sampleRoute(R, ride.d); placeRider(s); updateCamera(s, true);
 $('loading').remove();
 const clock = new THREE.Clock();
@@ -819,6 +828,7 @@ function applyQualityLive(name) {
   BASE_DPR = Math.min(devicePixelRatio, Q.dprMax); renderer.setPixelRatio(BASE_DPR * scaler.scale); resize();
   VIEW = MAP.sky.fogFar * Q.fogScale; scene.fog.near = MAP.sky.fogNear * Q.fogScale; scene.fog.far = VIEW;
   camera.far = VIEW * 1.15; camera.updateProjectionMatrix();
+  FX.setFlare(Q.flare); FX.setPost(Q.post); if (grass) { grass.mesh.visible = Q.grass > 0; grass.setShadows(Q.shadows); }
   if (was.shadows !== Q.shadows || was.soft !== Q.soft || was.size !== Q.shadowSize) {
     renderer.shadowMap.enabled = Q.shadows; renderer.shadowMap.type = Q.soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; sun.castShadow = Q.shadows;
     if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
@@ -849,6 +859,7 @@ renderer.setAnimationLoop(() => {
   if (QNAME !== 'high') scaler.tick(clock.elapsedTime > 2 ? dt : 0.0001); // ignore the loading hitch
   if (scaler.struggling && QNAME === 'auto' && !lowHinted) { lowHinted = true; $('qualHint').hidden = false; }
   placeEmote();
-  renderer.render(scene, camera);
+  if (grass && grass.mesh.visible) { try { grass.update(camera.position, clock.elapsedTime); } catch (e) { console.warn('grass off', e); grass.mesh.visible = false; grass = null; } }
+  FX.render();
 });
 } // end startGame

@@ -1,0 +1,151 @@
+// grass.js — real 3D grass: tufts of blades that stand up off the ground near the rider and sway in the wind.
+// The ground is split into 8 m squares. Each square gets its tufts once (always the same ones, from the square's
+// position), only where the ground is grassy and away from the road. Every time the camera moves into a new square,
+// the tufts within reach are copied into one InstancedMesh, so the GPU draws them all in a single call.
+// The blades fade down into the ground near the edge of the patch, so it never pops in.
+import * as THREE from 'three';
+import { heightAt } from './world.js?v=87';
+
+const CELL = 8;                                   // m
+
+// one tuft: several thin blades, each a tapered strip (base, middle, tip) that leans and curves a little
+function tuftGeometry() {
+  const pos = [], col = [], idx = [];
+  const BLADES = 7;
+  for (let b = 0; b < BLADES; b++) {
+    const a = (b / BLADES) * Math.PI * 2 + b * 1.7, r = 0.04 + ((b * 37) % 7) / 7 * 0.08;
+    const bx = Math.cos(a) * r, bz = Math.sin(a) * r;             // where the blade grows from
+    const h = 0.32 + ((b * 53) % 11) / 11 * 0.28, w = 0.022 + ((b * 29) % 5) / 5 * 0.012;
+    const lean = 0.08 + ((b * 13) % 7) / 7 * 0.12, la = a + 0.6;  // which way it leans
+    const lx = Math.cos(la) * lean, lz = Math.sin(la) * lean;
+    const px = -Math.sin(a), pz = Math.cos(a);                     // across the blade
+    const v0 = pos.length / 3;
+    const pts = [[0, 0, 1], [0.55, 0.3, 0.7], [1, 1, 0]];          // [height t, how far it has leaned, width]
+    for (const [t, l, k] of pts) {
+      const cx = bx + lx * l * l, cz = bz + lz * l * l, y = h * t, hw = w * k;
+      if (k > 0) { pos.push(cx - px * hw, y, cz - pz * hw, cx + px * hw, y, cz + pz * hw); col.push(...shade(t), ...shade(t)); }
+      else { pos.push(cx, y, cz); col.push(...shade(t)); }
+    }
+    idx.push(v0, v0 + 1, v0 + 2, v0 + 1, v0 + 3, v0 + 2, v0 + 2, v0 + 3, v0 + 4);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const n = new Float32Array(pos.length); for (let i = 1; i < n.length; i += 3) n[i] = 1;   // lit like the ground it grows from
+  g.setAttribute('normal', new THREE.BufferAttribute(n, 3));
+  g.setIndex(idx);
+  return g;
+}
+// darker at the root, lighter at the tip (the tint from the map is applied per tuft)
+function shade(t) { return [0.42 + 0.58 * t, 0.5 + 0.5 * t, 0.36 + 0.44 * t]; }
+
+// small, stable random numbers from a square's position
+function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+
+// density: tufts per square metre in thick grass. radius: how far from the camera grass is drawn (m).
+export function makeGrass({ scene, T, world, tint, density = 1, radius = 80, shadows = false }) {
+  if (!(density > 0 && radius > 0)) return null;
+  const roadClear = (world.verge ? world.verge[1] : world.roadHalf + 1.8) + 0.3;    // keep the road and its worn edge clear
+  const perCell = Math.round(CELL * CELL * 1.6 * density);
+  const cells = Math.ceil(radius / CELL);
+  // the squares within reach, nearest first (so if there's ever too much grass, it's the far edge that's trimmed)
+  const RING = [];
+  for (let dz = -cells; dz <= cells; dz++) for (let dx = -cells; dx <= cells; dx++) if ((dx * dx + dz * dz) * CELL * CELL <= (radius + CELL) ** 2) RING.push([dx, dz, dx * dx + dz * dz]);
+  RING.sort((a, b) => a[2] - b[2]);
+  const MAX = Math.min(60000, Math.round(RING.length * perCell * 0.95) + 500);
+  const base = new THREE.Color(0x6f8f3e);
+  if (tint) base.setRGB(base.r * tint[0], base.g * tint[1], base.b * tint[2]);
+
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const uTime = { value: 0 }, uR = { value: radius };
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uTime = uTime; sh.uniforms.uR = uR;
+    sh.vertexShader = 'uniform float uTime;\nuniform float uR;\n' + sh.vertexShader.replace('#include <begin_vertex>', `
+      vec3 transformed = vec3(position);
+      #ifdef USE_INSTANCING
+        vec2 ip = instanceMatrix[3].xz;
+      #else
+        vec2 ip = vec2(0.0);
+      #endif
+      float fade = 1.0 - smoothstep(uR * 0.6, uR, distance(ip, cameraPosition.xz));   // shrink into the ground at the edge
+      float hh = transformed.y * 2.2;
+      float gust = sin(uTime * 1.6 + ip.x * 0.21 + ip.y * 0.17) * 0.6 + sin(uTime * 2.7 + ip.x * 0.63 - ip.y * 0.41) * 0.4;
+      transformed.x += gust * 0.07 * hh * hh;
+      transformed.z += gust * 0.03 * hh * hh;
+      transformed.y *= fade;
+    `);
+  };
+  mat.customProgramCacheKey = () => 'ek-grass';
+  // both sides of a blade catch the light the same way (otherwise the back of every blade looks dark)
+  const ob = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    ob(sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
+  };
+
+  const mesh = new THREE.InstancedMesh(tuftGeometry(), mat, MAX);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3);
+  mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
+  mesh.count = 0; mesh.frustumCulled = false; mesh.receiveShadow = !!shadows; mesh.castShadow = false;
+  mesh.name = 'grass';
+  scene.add(mesh);
+
+  // grass weight and distance to the road at any point (smoothly between the ground's grid points)
+  const lerpGrid = (arr, stride, off, x, z) => {
+    const fx = (x + T.half) / T.sp, fz = (z + T.half) / T.sp, N = T.N;
+    const ix = Math.max(0, Math.min(N - 2, Math.floor(fx))), iz = Math.max(0, Math.min(N - 2, Math.floor(fz)));
+    const tx = fx - ix, tz = fz - iz, at = (i, j) => arr[(j * N + i) * stride + off];
+    const a = at(ix, iz), b = at(ix + 1, iz), c = at(ix, iz + 1), d = at(ix + 1, iz + 1);
+    return a + (b - a) * tx + (c - a) * tz + (a - b - c + d) * tx * tz;
+  };
+  const inside = (x, z) => Math.abs(x) < T.half - 2 && Math.abs(z) < T.half - 2;
+
+  const cache = new Map(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
+  function cellData(cx, cz) {
+    const key = cx * 73856093 ^ cz * 19349663;
+    let c = cache.get(key); if (c) return c;
+    const r = rng(key), mats = [], cols = [];
+    for (let i = 0; i < perCell; i++) {
+      const x = (cx + r()) * CELL, z = (cz + r()) * CELL, keep = r();
+      if (!inside(x, z)) continue;
+      const g = lerpGrid(T.splat, 4, 0, x, z);                    // how grassy (0-1)
+      if (g < 0.5 || keep > (g - 0.5) * 2.4) continue;              // thinner where the grass texture fades out
+      const dr = lerpGrid(T.dist, 1, 0, x, z);
+      if (dr < roadClear) continue;
+      const near = Math.min(1, (dr - roadClear) / 4);               // shorter right by the road, like a mown verge
+      const sc = (0.55 + r() * 0.75) * (0.55 + 0.45 * near);
+      e.set((r() - 0.5) * 0.25, r() * Math.PI * 2, (r() - 0.5) * 0.25); q.setFromEuler(e);
+      pv.set(x, heightAt(T, x, z) - 0.03, z); sv.set(sc * (0.8 + r() * 0.5), sc, sc * (0.8 + r() * 0.5));
+      m4.compose(pv, q, sv); mats.push(...m4.elements);
+      const k = 0.78 + r() * 0.34, dry = r() < 0.18 ? 1.15 : 1;      // a few lighter, drier tufts
+      cols.push(base.r * k * dry, base.g * k, base.b * k * (dry > 1 ? 0.85 : 1));
+    }
+    c = { n: cols.length / 3, m: new Float32Array(mats), c: new Float32Array(cols) };
+    if (cache.size > 6000) cache.clear();
+    cache.set(key, c); return c;
+  }
+
+  let lastX = null, lastZ = null;
+  function rebuild(cx, cz) {
+    const M = mesh.instanceMatrix.array, C = mesh.instanceColor.array;
+    let n = 0;
+    for (const [dx, dz] of RING) {
+      const d = cellData(cx + dx, cz + dz); if (!d.n) continue;
+      const take = Math.min(d.n, MAX - n); if (take <= 0) break;
+      M.set(take === d.n ? d.m : d.m.subarray(0, take * 16), n * 16); C.set(take === d.n ? d.c : d.c.subarray(0, take * 3), n * 3);
+      n += take;
+    }
+    mesh.count = n; mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true;
+  }
+  return {
+    mesh,
+    update(camPos, t) {
+      uTime.value = t;
+      const cx = Math.floor(camPos.x / CELL), cz = Math.floor(camPos.z / CELL);
+      if (cx !== lastX || cz !== lastZ) { lastX = cx; lastZ = cz; rebuild(cx, cz); }
+    },
+    setShadows(on) { mesh.receiveShadow = !!on; mat.needsUpdate = true; },
+    dispose() { scene.remove(mesh); mesh.geometry.dispose(); mat.dispose(); cache.clear(); },
+  };
+}

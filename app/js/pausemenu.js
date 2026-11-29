@@ -1,11 +1,11 @@
 // pausemenu.js — the in-ride menu: Resume, Garage, Devices, Settings, Chat and Leave ride.
 // In a free ride the ride stops while it's open. In a race it never stops the race: you just stop pedalling.
 // Chat also pops up small messages on the ride screen while the menu is closed.
-import { BIKE_OPTIONS } from './bikegen.js?v=86';
-import { KITS, PAINTS, isUnlocked, getKit, setKit } from './kits.js?v=86';
-import { getBikeChoice, setBikeChoice, getProfile, flag } from './settings.js?v=86';
-import { openChat, chatEnabled, chatMute, chatInPreview, CHAT_MAX } from './chat.js?v=86';
-import { isKid } from './agree.js?v=86';
+import { BIKE_OPTIONS } from './bikegen.js?v=87';
+import { KITS, PAINTS, isUnlocked, getKit, setKit } from './kits.js?v=87';
+import { getBikeChoice, setBikeChoice, getProfile, flag } from './settings.js?v=87';
+import { openChat, chatEnabled, chatMute, chatInPreview, CHAT_MAX } from './chat.js?v=87';
+import { isKid } from './agree.js?v=87';
 
 const pmEsc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pmHex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -84,7 +84,7 @@ export function makePauseMenu(H) {
       <label class="pm-row"><span>Sound</span><input type="checkbox" id="pmSnd" ${s.muted ? '' : 'checked'}></label>
       <label class="pm-row"><span>Effects volume</span><input type="range" id="pmSfx" min="0" max="100" value="${Math.round(s.sfx * 100)}"></label>
       <h3>Graphics</h3><div class="pm-chips">${['auto', 'low', 'medium', 'high'].map((n) => `<button class="pm-chip" data-q="${n}" aria-pressed="${q === n}">${n[0].toUpperCase() + n.slice(1)}</button>`).join('')}</div>
-      <p class="pm-note">Lower graphics if the ride stutters.</p>`;
+      <p class="pm-note">High adds thick 3D grass and the cinematic sun. Lower graphics if the ride stutters.</p>`;
     body.querySelectorAll('[data-cam]').forEach((b) => (b.onclick = () => { H.setCam(+b.dataset.cam); drawSettings(); }));
     body.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => { H.quality.set(b.dataset.q); drawSettings(); }));
     body.querySelector('#pmSnd').onchange = (e) => H.sound.set({ muted: !e.target.checked });
