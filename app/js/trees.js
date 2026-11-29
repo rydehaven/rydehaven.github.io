@@ -1,6 +1,5 @@
-// trees.js — pine and fir forest from IMPOSTORS of Poly Haven's pine_sapling_small and fir_sapling (both CC0).
-// The real model (~400k triangles each) was photographed offline from 12 angles (3 variants),
-// with color+coverage and normals. Pines and firs share one atlas, so mixing them costs nothing extra per frame. Each tree in the game is ONE camera-facing card (2 triangles):
+// trees.js — trees and bushes drawn as IMPOSTORS: EnduroKraft's own tree models (spruce, leafy trees,
+// birch, bushes; made by tools/treegen) were rendered offline from 12 angles, with color+coverage and normals. Pines and firs share one atlas, so mixing them costs nothing extra per frame. Each tree in the game is ONE camera-facing card (2 triangles):
 //  - it shows the photo for the angle you're viewing from, cross-fading between angles (no popping)
 //  - normals are baked, so the game's sun still lights the needles correctly
 //  - alpha-to-coverage + mip-aware alpha keeps thin needles from shimmering or thinning out far away
@@ -8,9 +7,9 @@
 import * as THREE from 'three';
 
 export const IMPOSTOR = {
-  color: 'textures/trees/trees_color.png',  // RGBA atlas: 12 angles (columns) x 6 variants (rows: 3 firs on top, 3 pines below)
+  color: 'textures/trees/trees_color.png',  // RGBA atlas: 12 angles (columns) x 12 kinds (rows, bottom up: 6 spruce, 3 leafy, birch, 2 bushes)
   normal: 'textures/trees/trees_normal.jpg',
-  views: 12, variants: 6,
+  views: 12, variants: 12,
   cellW: 1.15, cellH: 1.4375,                // model meters covered by one cell (with margins)
   baseOffset: 0.04,                         // trunk base sits this fraction above the cell bottom
   modelH: 1.2835,                           // tallest sapling in the model (m)
@@ -96,9 +95,9 @@ export function buildForest({ scene, placements, aniso, files = IMPOSTOR, msaa =
       .replace('#include <begin_vertex>', VERT_DIR + VERT_POS);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform sampler2D tColor;\nvarying vec2 vUv0, vUv1;\nvarying float vBlend;')
-      .replace('#include <map_fragment>', 'vec4 tc = texture2D(tColor, vUv0); diffuseColor.a = tc.a;');
+      .replace('#include <map_fragment>', 'vec4 tc = textureLod(tColor, vUv0, 1.0); diffuseColor.a = tc.a;');   // sharp mip: a blurry one turns dense trees into solid rectangles of shadow
   };
-  depth.customProgramCacheKey = () => 'pine-impostor-depth-v1';
+  depth.customProgramCacheKey = () => 'pine-impostor-depth-v2';
 
   // group trees by area: each group is frustum-culled (cards only turn around their own axis, so the
   // bounding sphere stays valid), hidden past the view distance, and casts shadows only near the rider

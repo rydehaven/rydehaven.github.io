@@ -45,6 +45,11 @@ float tNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(tHash(i), tHash(i + vec2(1, 0)), f.x), mix(tHash(i + vec2(0, 1)), tHash(i + vec2(1, 1)), f.x), f.y);
 }
+// smooth patch noise with no grid: three copies of the value noise, each turned and shifted, averaged
+float gNoise(vec2 p) {
+  float a = tNoise(p), b = tNoise(mat2(0.6, -0.8, 0.8, 0.6) * p * 1.37 + 5.3), c = tNoise(mat2(-0.28, 0.96, -0.96, -0.28) * p * 0.73 - 2.1);
+  return smoothstep(0.15, 0.85, (a + b + c) / 3.0);
+}
 vec4 noTile(sampler2D t, vec2 uv) {
   float l = tNoise(uv * 1.3) * 8.0, ia = floor(l), f = fract(l);
   vec2 dx = dFdx(uv), dy = dFdy(uv);
@@ -74,8 +79,8 @@ float rockFar = smoothstep(800.0, 2200.0, length(vViewPosition));   // rock is t
 vec3 tcol = vec3(0.0);
 if (sw.x > 0.003) {   // grass: natural patches so far fields aren't one flat green (darker hollows, sunny yellow-green, cooler lush bits)
   vec3 gc = twoScale(tDiff0, wuv * tScale.x).rgb * tTint0 * tDet;
-  float g1 = tNoise(vTriP.xz / 140.0 + 3.7), g2 = tNoise(vTriP.xz / 38.0 + 9.1), g3 = tNoise(vTriP.xz / 300.0 - 4.2);
-  gc *= mix(0.82, 1.12, g1 * 0.6 + g2 * 0.4);
+  float g1 = gNoise(vTriP.xz / 140.0 + 3.7), g2 = gNoise(vTriP.xz / 45.0 + 9.1), g3 = gNoise(vTriP.xz / 300.0 - 4.2);
+  gc *= mix(0.86, 1.1, g1 * 0.7 + g2 * 0.3);
   gc *= mix(vec3(0.92, 1.0, 1.06), vec3(1.1, 1.04, 0.86), smoothstep(0.25, 0.8, g3));
   tcol += gc * sw.x;
 }
@@ -136,6 +141,6 @@ normal = normalize(tbn * mapN);`;
       .replace('#include <normal_fragment_maps>', normFrag);
   };
   if (hq) mat.defines = { TERRAIN_HQ: 1 };
-  mat.customProgramCacheKey = () => 'terrain-splat-v14' + (hq ? '-hq' : '');
+  mat.customProgramCacheKey = () => 'terrain-splat-v15' + (hq ? '-hq' : '');
   return { material: mat, uniforms: u };
 }
