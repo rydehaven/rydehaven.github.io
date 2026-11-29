@@ -1,7 +1,7 @@
 // rocks.js — boulders and stones scattered through the fields (small clusters, half sunk into the ground).
 // One lumpy rock shape, drawn many times (instanced) with different sizes, squashes and turns, so no two look alike.
 import * as THREE from 'three';
-import { heightAt, gridIndex, fbm } from './world.js?v=102';
+import { heightAt, gridIndex, fbm } from './world.js?v=103';
 
 function rockGeometry() {
   const g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position, v = new THREE.Vector3();

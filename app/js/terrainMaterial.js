@@ -91,10 +91,18 @@ if (sw.x > 0.003) {   // grass: natural patches so far fields aren't one flat gr
   vec3 gc = twoScale(tDiff0, wuv * tScale.x).rgb * tTint0 * tDet;
   float g1 = gNoise(vTriP.xz / 140.0 + 3.7), g2 = gNoise(vTriP.xz / 45.0 + 9.1), g3 = gNoise(vTriP.xz / 300.0 - 4.2);
   gc *= mix(0.86, 1.1, g1 * 0.7 + g2 * 0.3);
+  // texture that survives distance (the photo texture blurs to flat colour far away): clumps, tussocks and
+  // mown/trodden strips at sizes a far pixel can still show, fading in as the photo detail fades out
+  float dv = length(vViewPosition), mid = smoothstep(15.0, 60.0, dv);
+  float c1 = gNoise(vTriP.xz / 2.6 + 1.3), c2 = gNoise(vTriP.xz / 7.0 - 4.1), c3 = gNoise(vec2(vTriP.x * 0.9 + vTriP.z * 0.45, vTriP.z * 0.9 - vTriP.x * 0.45) / 11.0);
+  float clump = (c1 - 0.5) * 0.55 * (1.0 - smoothstep(60.0, 220.0, dv)) + (c2 - 0.5) * 0.5 + (c3 - 0.5) * 0.3;
+  gc *= 1.0 + clump * (0.35 + 0.5 * mid);
+  gc *= mix(vec3(1.0), vec3(1.12, 1.06, 0.78), smoothstep(0.62, 0.8, c2) * 0.6);         // sunlit, drier tufts
+  gc *= mix(vec3(1.0), vec3(0.78, 0.9, 0.85), smoothstep(0.38, 0.2, c1) * 0.5 * mid);    // shady hollows between tussocks
   gc *= mix(vec3(0.92, 1.0, 1.06), vec3(1.1, 1.04, 0.86), smoothstep(0.25, 0.8, g3));
   // wildflowers in drifts: a big soft mask says where meadows are in flower, the speckle texture draws the flowers
   float bloom = smoothstep(0.4, 0.72, gNoise(vTriP.xz / 85.0 - 2.3));
-  float flFar = smoothstep(30.0, 70.0, length(vViewPosition));        // past ~50 m the dots would shimmer: use a soft pale wash instead
+  float flFar = smoothstep(10.0, 24.0, length(vViewPosition));        // dots only close up (further out they're smaller than a pixel and shimmer)        // past ~50 m the dots would shimmer: use a soft pale wash instead
   vec4 fl = flFar < 0.99 ? flowerDots(vTriP.xz / 0.09) : vec4(0.0);
   fl.a *= smoothstep(0.35, 0.75, gNoise(vTriP.xz / 2.2 + 7.0));        // flowers grow in little clusters
   gc = mix(gc, fl.rgb * 0.85, fl.a * bloom * 0.9 * (1.0 - flFar));
@@ -158,6 +166,6 @@ normal = normalize(tbn * mapN);`;
       .replace('#include <normal_fragment_maps>', normFrag);
   };
   if (hq) mat.defines = { TERRAIN_HQ: 1 };
-  mat.customProgramCacheKey = () => 'terrain-splat-v19' + (hq ? '-hq' : '');
+  mat.customProgramCacheKey = () => 'terrain-splat-v20' + (hq ? '-hq' : '');
   return { material: mat, uniforms: u };
 }
