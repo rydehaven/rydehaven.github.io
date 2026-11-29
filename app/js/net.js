@@ -6,9 +6,10 @@
 // only distance and speed go out, and your result's W/kg.
 // Between updates other riders are moved on at their last speed and eased onto each new position, so they glide.
 import * as THREE from 'three';
-import { KITS, PAINTS } from './kits.js?v=85';
-import { heightScale } from './rider.js?v=85';
-import { RIDING_STYLES } from './riderpose.js?v=85';
+import { KITS, PAINTS } from './kits.js?v=86';
+import { heightScale } from './rider.js?v=86';
+import { RIDING_STYLES } from './riderpose.js?v=86';
+import { isKid } from './agree.js?v=86';
 
 // where the ride server lives (set once it's online). Empty: online riding is off and everyone rides alone.
 export const NET_SERVER = 'https://endurokraft-rides.endurokraft-contact.workers.dev';
@@ -19,7 +20,7 @@ const MAX_SHARDS = 9;
 
 const server = () => { try { return localStorage.getItem('rydehaven.net.server') || NET_SERVER; } catch (e) { return NET_SERVER; } };
 const inPreview = () => { try { return /claudeusercontent|claude\.ai/.test(location.host) || location.protocol === 'about:' || location.protocol === 'blob:'; } catch (e) { return true; } };
-export const netEnabled = () => !!server() && !inPreview() && typeof WebSocket !== 'undefined';
+export const netEnabled = () => !!server() && !inPreview() && typeof WebSocket !== 'undefined' && !isKid();   // off in Kids mode
 export const raceRoom = (start, course) => `race-${Math.round((start || 0) / 60000)}-${course}`.toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 40);
 const freeRoom = (course, n) => (n ? `ride-${course}-${n + 1}` : `ride-${course}`).toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 40);
 const flagOf = (cc) => (/^[A-Z]{2}$/.test(cc || '') ? String.fromCodePoint(...[...cc].map((c) => 0x1f1a5 + c.charCodeAt(0))) : '');

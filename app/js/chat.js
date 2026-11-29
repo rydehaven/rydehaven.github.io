@@ -3,6 +3,7 @@
 // a race has its own room, and a free ride shares a room with everyone on the same route.
 // The database's security rules (see FIREBASE-SETUP.md) check every message: 140 characters max, your own
 // rider id, the server's clock, and no more than one message every 2 seconds per rider.
+import { isKid } from './agree.js?v=86';
 
 // ----- switch chat on: paste the two values from your Firebase project here -----
 export const CHAT_CONFIG = {
@@ -16,7 +17,7 @@ export const CHAT_ENDPOINTS = {
 };
 
 export const CHAT_MAX = 140, CHAT_GAP_MS = 2000, CHAT_KEEP = 50;
-export const chatEnabled = () => !!(CHAT_CONFIG.apiKey && CHAT_CONFIG.databaseURL);
+export const chatEnabled = () => !!(CHAT_CONFIG.apiKey && CHAT_CONFIG.databaseURL) && !isKid();   // chat is off in Kids mode
 
 const CHAT_TOKEN_KEY = 'rydehaven.chat.auth', CHAT_MUTE_KEY = 'rydehaven.chat.muted';
 // inside a preview window (like Claude's) outside connections are blocked

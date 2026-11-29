@@ -1,10 +1,11 @@
 // pausemenu.js — the in-ride menu: Resume, Garage, Devices, Settings, Chat and Leave ride.
 // In a free ride the ride stops while it's open. In a race it never stops the race: you just stop pedalling.
 // Chat also pops up small messages on the ride screen while the menu is closed.
-import { BIKE_OPTIONS } from './bikegen.js?v=85';
-import { KITS, PAINTS, isUnlocked, getKit, setKit } from './kits.js?v=85';
-import { getBikeChoice, setBikeChoice, getProfile, flag } from './settings.js?v=85';
-import { openChat, chatEnabled, chatMute, chatInPreview, CHAT_MAX } from './chat.js?v=85';
+import { BIKE_OPTIONS } from './bikegen.js?v=86';
+import { KITS, PAINTS, isUnlocked, getKit, setKit } from './kits.js?v=86';
+import { getBikeChoice, setBikeChoice, getProfile, flag } from './settings.js?v=86';
+import { openChat, chatEnabled, chatMute, chatInPreview, CHAT_MAX } from './chat.js?v=86';
+import { isKid } from './agree.js?v=86';
 
 const pmEsc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pmHex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -92,7 +93,7 @@ export function makePauseMenu(H) {
   function drawRemote() {
     const R = H.remote && H.remote();
     const st = !R ? 'off' : R.state, code = R ? R.code : '';
-    const msg = st === 'off' ? 'EnduroKraft Remote needs ride chat to be switched on.'
+    const msg = st === 'off' ? (isKid() ? 'EnduroKraft Remote is off in Kids mode.' : 'EnduroKraft Remote needs ride chat to be switched on.')
       : st === 'preview' ? 'EnduroKraft Remote can’t connect inside this preview window. Open EnduroKraft itself.'
       : st === 'error' ? 'Couldn’t reach the Remote service. Check your internet connection; it keeps trying.'
       : st === 'starting' ? 'Getting your code ready…'
@@ -127,7 +128,7 @@ export function makePauseMenu(H) {
   function drawChatList() {
     const box = body.querySelector('#pmChat'); if (!box) return;
     const say = body.querySelector('#pmSay'); if (say) say.hidden = chatState === 'off';
-    if (chatState === 'off') { box.innerHTML = '<p class="pm-empty">Chat isn’t switched on yet.</p>'; return; }
+    if (chatState === 'off') { box.innerHTML = `<p class="pm-empty">${isKid() ? 'Chat is off in Kids mode.' : 'Chat isn’t switched on yet.'}</p>`; return; }
     if (!list.length) { box.innerHTML = `<p class="pm-empty">${chatState === 'error' ? pmEsc(chatNote) : chatState === 'live' ? 'No messages yet. Say hello!' : 'Connecting…'}</p>`; return; }
     const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
     box.innerHTML = list.map((m) => `<div class="cm${m.mine ? ' me' : ''}"><button class="cm-n" data-uid="${pmEsc(m.u)}" ${m.mine ? 'disabled' : ''} title="${m.mine ? '' : 'Mute this rider'}">${m.c ? flag(m.c) + ' ' : ''}${pmEsc(m.n)}</button><span class="cm-t">${typeof m.t === 'number' ? pmTime.format(m.t) : ''}</span><p>${pmEsc(m.x)}</p></div>`).join('')

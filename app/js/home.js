@@ -2,28 +2,34 @@
 // One 3D garage view (your rider pedaling on the chosen bike) moves between the Home and Garage pages.
 // Every Start button saves the choice and loads the ride (#courseId in the address).
 import * as THREE from 'three';
-import { buildBike } from './bike.js?v=85';
-import { loadRider } from './rider.js?v=85';
-import { BIKE_OPTIONS } from './bikegen.js?v=85';
-import { raceFieldCount, raceRoom, NET_MAX } from './net.js?v=85';
-import { APP_NAME, getProfile, setProfile, getBikeChoice, setBikeChoice, bikeStats, getRideOptions, setRideOptions, WORKOUTS, workoutPlan, workoutMinutes, zoneColor, flag, COUNTRY_CODES, countryName } from './settings.js?v=85';
-import { raceSchedule, canJoin, JOIN_BEFORE_MIN, RACE_EVERY_MIN } from './races.js?v=85';
-import { HOST_EMAIL } from './races.js?v=85';
+import { buildBike } from './bike.js?v=86';
+import { loadRider } from './rider.js?v=86';
+import { BIKE_OPTIONS } from './bikegen.js?v=86';
+import { raceFieldCount, raceRoom, NET_MAX } from './net.js?v=86';
+import { APP_NAME, getProfile, setProfile, getBikeChoice, setBikeChoice, bikeStats, getRideOptions, setRideOptions, WORKOUTS, workoutPlan, workoutMinutes, zoneColor, flag, COUNTRY_CODES, countryName } from './settings.js?v=86';
+import { raceSchedule, canJoin, JOIN_BEFORE_MIN, RACE_EVERY_MIN } from './races.js?v=86';
+import { HOST_EMAIL } from './races.js?v=86';
+import { isKid } from './agree.js?v=86';
 const PROG_SPAN_MS = RACE_EVERY_MIN * 60000 - JOIN_BEFORE_MIN * 60000;   // the countdown bar fills between races
-import { getQualityName, setQualityName } from './quality.js?v=85';
-import { startMusic, stopMusic, playSfx, getSound, setSound } from './audio.js?v=85';
-import { WORLDS } from '../maps/index.js?v=85';
-import { KITS, PAINTS, paintById, getKit, setKit, isUnlocked, totalMiles } from './kits.js?v=85';
-import { routeThumb } from './thumbs.js?v=85';
-import { mi, ftStr, lb, kgFromLb, heightStr, cmFromFtIn, ftInFromCm, shortDist, MI } from './units.js?v=85';
-import { buildFactor, heightScale } from './rider.js?v=85';
-import { climbId, climbStats, efforts, paceTime, fmtClock, PACE_WKG } from './settings.js?v=85';
+import { getQualityName, setQualityName } from './quality.js?v=86';
+import { startMusic, stopMusic, playSfx, getSound, setSound } from './audio.js?v=86';
+import { WORLDS } from '../maps/index.js?v=86';
+import { KITS, PAINTS, paintById, getKit, setKit, isUnlocked, totalMiles } from './kits.js?v=86';
+import { routeThumb } from './thumbs.js?v=86';
+import { mi, ftStr, lb, kgFromLb, heightStr, cmFromFtIn, ftInFromCm, shortDist, MI } from './units.js?v=86';
+import { buildFactor, heightScale } from './rider.js?v=86';
+import { climbId, climbStats, efforts, paceTime, fmtClock, PACE_WKG } from './settings.js?v=86';
 
 const byId = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const PAGES = ['home', 'ride', 'races', 'workouts', 'koms', 'garage', 'profile', 'credits'];
 
 export function showHome({ MAPS, buildRoute }) {
+  if (isKid()) {                                                                // Kids mode: say so where the contact email would be
+    const cb = document.querySelector('.pf.contact');
+    if (cb) cb.innerHTML = `<h2>Kids mode</h2><p class="dl-hint">Kids mode is on. Chat, riding with others online and EnduroKraft Remote are switched off, so nothing about you is shared. Ride with a grown-up nearby.</p>
+      <p class="dl-hint" style="margin-top:10px"><a href="https://rydehaven.github.io/privacy/" target="_blank" rel="noopener" style="color:var(--cy)">Privacy Policy</a> · <a href="https://rydehaven.github.io/terms/" target="_blank" rel="noopener" style="color:var(--cy)">Terms of Use</a></p>`;
+  }
   document.body.classList.add('menu');
   byId('loading')?.remove();
   byId('appName').textContent = APP_NAME; document.title = APP_NAME;
@@ -244,6 +250,7 @@ export function showHome({ MAPS, buildRoute }) {
   const joined = (r) => joinedIds().includes(r.id);
   const markJoined = (r) => { try { localStorage.setItem(JOINED_KEY, JSON.stringify([r.id, ...joinedIds().filter((x) => x !== r.id)].slice(0, 20))); } catch (e) {} };
   function hostBox() {
+    if (isKid()) return '';                                                     // no emailing in Kids mode
     const mail = HOST_EMAIL ? `mailto:${HOST_EMAIL}?subject=${encodeURIComponent('EnduroKraft race idea')}&body=${encodeURIComponent('Race name:\nCourse and laps:\nDay and time:\nWho it is for:\n')}` : '';
     return `<section class="host"><div><small>Host a race</small><h2>Got an idea for a race?</h2>
       <p>Group ride, club race or a weekly series: tell us the course, how many laps, the day and time, and who it’s for. We’ll get back to you.</p></div>
