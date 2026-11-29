@@ -4,19 +4,19 @@
 // the tufts within reach are copied into one InstancedMesh, so the GPU draws them all in a single call.
 // The blades fade down into the ground near the edge of the patch, so it never pops in.
 import * as THREE from 'three';
-import { heightAt } from './world.js?v=96';
+import { heightAt } from './world.js?v=97';
 
 const CELL = 8;                                   // m
 
 // one tuft: several thin blades, each a tapered strip (base, middle, tip) that leans and curves a little
 function tuftGeometry() {
   const pos = [], col = [], idx = [];
-  const BLADES = 14;
+  const BLADES = 18;                                             // long meadow grass: knee-high, leaning and drooping
   for (let b = 0; b < BLADES; b++) {
-    const a = (b / BLADES) * Math.PI * 2 + b * 1.7, r = 0.03 + ((b * 37) % 11) / 11 * 0.16;
+    const a = (b / BLADES) * Math.PI * 2 + b * 1.7, r = 0.03 + ((b * 37) % 11) / 11 * 0.22;
     const bx = Math.cos(a) * r, bz = Math.sin(a) * r;             // where the blade grows from
-    const h = 0.14 + ((b * 53) % 13) / 13 * 0.16, w = 0.009 + ((b * 29) % 5) / 5 * 0.006;
-    const lean = 0.03 + ((b * 13) % 7) / 7 * 0.07, la = a + 0.6;  // which way it leans
+    const h = 0.32 + ((b * 53) % 13) / 13 * 0.38, w = 0.012 + ((b * 29) % 5) / 5 * 0.01;
+    const lean = 0.08 + ((b * 13) % 7) / 7 * 0.2, la = a + 0.6;   // which way it leans
     const lx = Math.cos(la) * lean, lz = Math.sin(la) * lean;
     const px = -Math.sin(a), pz = Math.cos(a);                     // across the blade
     const v0 = pos.length / 3;
@@ -37,7 +37,7 @@ function tuftGeometry() {
   return g;
 }
 // darker at the root, lighter at the tip (the tint from the map is applied per tuft)
-function shade(t) { return [0.86 + 0.2 * t, 0.9 + 0.16 * t, 0.84 + 0.08 * t]; }   // tips only a little lighter, so blades match the ground beyond them
+function shade(t) { return [0.46 + 0.46 * t, 0.58 + 0.5 * t, 0.42 + 0.3 * t]; }   // shady at the root, sunlit at the tip: gives thick grass its depth
 
 // small, stable random numbers from a square's position
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
@@ -46,14 +46,14 @@ function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>
 export function makeGrass({ scene, T, world, tint, density = 1, radius = 80, shadows = false }) {
   if (!(density > 0 && radius > 0)) return null;
   const roadClear = (world.verge ? world.verge[1] : world.roadHalf + 1.8) + 0.3;    // keep the road and its worn edge clear
-  const perCell = Math.round(CELL * CELL * 2.6 * density);
+  const perCell = Math.round(CELL * CELL * 3.2 * density);
   const cells = Math.ceil(radius / CELL);
   // the squares within reach, nearest first (so if there's ever too much grass, it's the far edge that's trimmed)
   const RING = [];
   for (let dz = -cells; dz <= cells; dz++) for (let dx = -cells; dx <= cells; dx++) if ((dx * dx + dz * dz) * CELL * CELL <= (radius + CELL) ** 2) RING.push([dx, dz, dx * dx + dz * dz]);
   RING.sort((a, b) => a[2] - b[2]);
   const MAX = Math.min(60000, Math.round(RING.length * perCell * 0.7) + 500);
-  const base = new THREE.Color(0x6a8a3c);                        // close to the grass on the ground, so blades grow out of it
+  const base = new THREE.Color(0x54802f);                        // close to the grass on the ground, so blades grow out of it
   if (tint) base.setRGB(base.r * tint[0], base.g * tint[1], base.b * tint[2]);
 
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.9, metalness: 0 });   // standard, so it gets the same sky light as the ground
@@ -68,7 +68,7 @@ export function makeGrass({ scene, T, world, tint, density = 1, radius = 80, sha
         vec2 ip = vec2(0.0);
       #endif
       float fade = 1.0 - smoothstep(uR * 0.3, uR, distance(ip, cameraPosition.xz));   // long, gentle fade: no visible edge   // shrink into the ground at the edge
-      float hh = transformed.y * 3.2;
+      float hh = transformed.y * 1.6;
       float gust = sin(uTime * 1.6 + ip.x * 0.21 + ip.y * 0.17) * 0.6 + sin(uTime * 2.7 + ip.x * 0.63 - ip.y * 0.41) * 0.4;
       transformed.x += gust * 0.07 * hh * hh;
       transformed.z += gust * 0.03 * hh * hh;
@@ -113,8 +113,8 @@ export function makeGrass({ scene, T, world, tint, density = 1, radius = 80, sha
       if (g < 0.5 || keep > (g - 0.5) * 2.4) continue;              // thinner where the grass texture fades out
       const dr = lerpGrid(T.dist, 1, 0, x, z);
       if (dr < roadClear) continue;
-      const near = Math.min(1, (dr - roadClear) / 4);               // shorter right by the road, like a mown verge
-      const sc = (0.7 + r() * 0.6) * (0.6 + 0.4 * near);
+      const near = Math.min(1, (dr - roadClear) / 1.5);             // just a touch shorter on the very edge of the road
+      const sc = (0.7 + r() * 0.6) * (0.75 + 0.25 * near);
       e.set((r() - 0.5) * 0.25, r() * Math.PI * 2, (r() - 0.5) * 0.25); q.setFromEuler(e);
       pv.set(x, heightAt(T, x, z) - 0.03, z); sv.set(sc * (0.8 + r() * 0.5), sc, sc * (0.8 + r() * 0.5));
       m4.compose(pv, q, sv); mats.push(...m4.elements);
