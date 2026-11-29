@@ -1,34 +1,34 @@
 // main.js — the shared ENGINE: start screen, then builds the chosen map (maps/*.js) and runs the ride.
 import * as THREE from 'three';
-import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm } from './world.js?v=87';
-import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=87';
-import { MAPS } from '../maps/index.js?v=87';
-import { buildForest } from './trees.js?v=87';
-import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=87';
-import { makeTerrainMaterial } from './terrainMaterial.js?v=87';
-import { buildWalls } from './walls.js?v=87';
-import { buildFinish, buildKomMarkers } from './finish.js?v=87';
-import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=87';
-import { makePauseMenu } from './pausemenu.js?v=87';
-import { makeRemote } from './remote.js?v=87';
-import { makeNet, NET_MAX } from './net.js?v=87';
-import { layoutHouses } from './housegen.js?v=87';
-import { buildHouses } from './houses.js?v=87';
-import { buildBike } from './bike.js?v=87';
-import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=87';
-import { showHome } from './home.js?v=87';
-import { loadRider } from './rider.js?v=87';
-import { RIDING_STYLES } from './riderpose.js?v=87';
-import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=87';
-import { trainer, setErg, setSim } from './trainer.js?v=87';
-import { initDevices } from './devices.js?v=87';
-import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=87';
-import { mi, mph, ft, ftStr, shortDist } from './units.js?v=87';
-import { getKit, paintById, addMeters } from './kits.js?v=87';
-import { heightScale } from './rider.js?v=87';
-import { ensureAgreed } from './agree.js?v=87';
-import { makeGrass } from './grass.js?v=87';
-import { makeFx } from './fx.js?v=87';
+import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm } from './world.js?v=88';
+import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=88';
+import { MAPS } from '../maps/index.js?v=88';
+import { buildForest } from './trees.js?v=88';
+import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=88';
+import { makeTerrainMaterial } from './terrainMaterial.js?v=88';
+import { buildWalls } from './walls.js?v=88';
+import { buildFinish, buildKomMarkers } from './finish.js?v=88';
+import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=88';
+import { makePauseMenu } from './pausemenu.js?v=88';
+import { makeRemote } from './remote.js?v=88';
+import { makeNet, NET_MAX } from './net.js?v=88';
+import { layoutHouses } from './housegen.js?v=88';
+import { buildHouses } from './houses.js?v=88';
+import { buildBike } from './bike.js?v=88';
+import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=88';
+import { showHome } from './home.js?v=88';
+import { loadRider } from './rider.js?v=88';
+import { RIDING_STYLES } from './riderpose.js?v=88';
+import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=88';
+import { trainer, setErg, setSim } from './trainer.js?v=88';
+import { initDevices } from './devices.js?v=88';
+import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=88';
+import { mi, mph, ft, ftStr, shortDist } from './units.js?v=88';
+import { getKit, paintById, addMeters } from './kits.js?v=88';
+import { heightScale } from './rider.js?v=88';
+import { ensureAgreed } from './agree.js?v=88';
+import { makeGrass } from './grass.js?v=88';
+import { makeFx } from './fx.js?v=88';
 
 const $ = (id) => document.getElementById(id);
 const status = (t) => { $('loading').textContent = t; };
@@ -146,6 +146,7 @@ function pbr(slot) {
   return m;
 }
 const roadMat = pbr('road'), shoulderMat = pbr('shoulder');
+if (MAP.roadTint) roadMat.color.setHex(MAP.roadTint);              // darker / cooler asphalt where the map asks for it
 const road = new THREE.Mesh(ribbon(roadProfile), roadMat);
 const shoulders = new THREE.Group();
 if (SH > 0) shoulders.add(new THREE.Mesh(ribbon(shoulderL), shoulderMat), new THREE.Mesh(ribbon(shoulderR), shoulderMat));
@@ -154,7 +155,15 @@ Object.assign(roadMat, { polygonOffset: true, polygonOffsetFactor: -1, polygonOf
 road.receiveShadow = true; shoulders.children.forEach((m) => (m.receiveShadow = true));
 scene.add(road, shoulders);
 
-// no painted lines: narrow road, French style
+// white edge lines (maps can turn them off with lines: false)
+if (MAP.lines !== false) {
+  const LW = 0.12, LIN = 0.22, ly = (x) => camber(x) + ROAD_LIFT + 0.006;
+  const lineMat = new THREE.MeshStandardMaterial({ color: 0xe9e9e2, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  for (const side of [-1, 1]) {
+    const a = side * (RH - LIN), b = side * (RH - LIN - LW), lo = Math.min(a, b), hi = Math.max(a, b), p = [[lo, ly(lo)], [hi, ly(hi)]];   // left to right, so it faces up
+    const m = new THREE.Mesh(ribbon(p), lineMat); m.receiveShadow = true; scene.add(m);
+  }
+}
 
 // ---------- terrain chunks (world-space UVs in meters) ----------
 const terrainMat = makeTerrainMaterial(['grass', 'dirt', 'rock', 'snow'].map((k) => SLOTS[k]), Q.terrainHQ);

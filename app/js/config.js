@@ -27,6 +27,10 @@ export const TEXLIB = {
     meters: 2.08,
     files: { diff: 'textures/shared/asphalt_01/diff.jpg', nor: 'textures/shared/asphalt_01/nor_gl.jpg', arm: 'textures/shared/asphalt_01/arm.jpg', rough: null, ao: null },
   },
+  meadow: { // EnduroKraft's own lush summer meadow (made for the game, 3 m tile)
+    meters: 3,
+    files: { diff: 'textures/shared/meadow/diff.jpg', nor: 'textures/shared/meadow/nor_gl.jpg', arm: 'textures/shared/meadow/arm.jpg', rough: null, ao: null },
+  },
   grass_ground: { // Poly Haven grass_ground (dry grass + dirt patches, 2.5 m tile)
     meters: 2.5,
     files: { diff: 'textures/shared/grass_ground/diff.jpg', nor: 'textures/shared/grass_ground/nor_gl.jpg', arm: 'textures/shared/grass_ground/arm.jpg', rough: null, ao: null },

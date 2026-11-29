@@ -1,11 +1,11 @@
 // pausemenu.js — the in-ride menu: Resume, Garage, Devices, Settings, Chat and Leave ride.
 // In a free ride the ride stops while it's open. In a race it never stops the race: you just stop pedalling.
 // Chat also pops up small messages on the ride screen while the menu is closed.
-import { BIKE_OPTIONS } from './bikegen.js?v=87';
-import { KITS, PAINTS, isUnlocked, getKit, setKit } from './kits.js?v=87';
-import { getBikeChoice, setBikeChoice, getProfile, flag } from './settings.js?v=87';
-import { openChat, chatEnabled, chatMute, chatInPreview, CHAT_MAX } from './chat.js?v=87';
-import { isKid } from './agree.js?v=87';
+import { BIKE_OPTIONS } from './bikegen.js?v=88';
+import { KITS, PAINTS, isUnlocked, getKit, setKit } from './kits.js?v=88';
+import { getBikeChoice, setBikeChoice, getProfile, flag } from './settings.js?v=88';
+import { openChat, chatEnabled, chatMute, chatInPreview, CHAT_MAX } from './chat.js?v=88';
+import { isKid } from './agree.js?v=88';
 
 const pmEsc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pmHex = (n) => '#' + n.toString(16).padStart(6, '0');

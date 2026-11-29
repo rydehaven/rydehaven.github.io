@@ -1,6 +1,6 @@
 // maps/alpine.js — MOUNTAIN MAP: valley start -> hairpin climb up the south face -> balcony road
 // along the contour near the top -> faster hairpin descent -> valley road home.
-import { hash, fbm, ridged, smooth, gauss } from '../js/noise.js?v=87';
+import { hash, fbm, ridged, smooth, gauss } from '../js/noise.js?v=88';
 
 export const ALPINE = (() => {
   const world = {
@@ -128,8 +128,8 @@ export const ALPINE = (() => {
     world: { ...world, cells: world.cells, trees: { count: 14000, treeLine: 470, minH: 7, maxH: 16 } },
     naturalHeight,
     routePolyline: () => routePolyline(),
-    textures: { road: 'asphalt_02', grass: 'rocky_terrain_02', dirt: 'sparse_grass', rock: 'rocks_ground_04' },
-    tints: { grass: [0.95, 1.12, 0.88], dirt: [0.92, 1.0, 0.9], rock: [0.74, 0.74, 0.77] },   // rock a touch darker so the faces read as grey stone, not glare
+    textures: { road: 'asphalt_02', grass: 'meadow', dirt: 'sparse_grass', rock: 'rocks_ground_04' },
+    tints: { grass: [0.8, 0.86, 0.8], dirt: [0.92, 1.0, 0.9], rock: [0.74, 0.74, 0.77] },   // rock a touch darker so the faces read as grey stone, not glare
     sky: {
       color: 0xc4d9e6, fogNear: 700, fogFar: 5200,
       hdr: 'textures/sky/citrus_orchard_puresky_2k.hdr',   // same Citrus Orchard sky as the race course
