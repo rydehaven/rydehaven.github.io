@@ -5,8 +5,8 @@
 //  - fast forward: 1x / 5x / 20x
 //  - Save spot / Back to spot (key B), remembered per course
 //  - hide the panel with the – button (or key H)
-import { trainer } from './trainer.js?v=90';
-import { chatInPreview } from './chat.js?v=90';
+import { trainer } from './trainer.js?v=91';
+import { chatInPreview } from './chat.js?v=91';
 
 export const devRideOn = () => chatInPreview();
 

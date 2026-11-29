@@ -4,7 +4,7 @@
 // the tufts within reach are copied into one InstancedMesh, so the GPU draws them all in a single call.
 // The blades fade down into the ground near the edge of the patch, so it never pops in.
 import * as THREE from 'three';
-import { heightAt } from './world.js?v=90';
+import { heightAt } from './world.js?v=91';
 
 const CELL = 8;                                   // m
 
@@ -37,7 +37,7 @@ function tuftGeometry() {
   return g;
 }
 // darker at the root, lighter at the tip (the tint from the map is applied per tuft)
-function shade(t) { return [0.82 + 0.38 * t, 0.86 + 0.26 * t, 0.78 + 0.14 * t]; }
+function shade(t) { return [0.86 + 0.2 * t, 0.9 + 0.16 * t, 0.84 + 0.08 * t]; }   // tips only a little lighter, so blades match the ground beyond them
 
 // small, stable random numbers from a square's position
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
@@ -67,7 +67,7 @@ export function makeGrass({ scene, T, world, tint, density = 1, radius = 80, sha
       #else
         vec2 ip = vec2(0.0);
       #endif
-      float fade = 1.0 - smoothstep(uR * 0.6, uR, distance(ip, cameraPosition.xz));   // shrink into the ground at the edge
+      float fade = 1.0 - smoothstep(uR * 0.3, uR, distance(ip, cameraPosition.xz));   // long, gentle fade: no visible edge   // shrink into the ground at the edge
       float hh = transformed.y * 3.2;
       float gust = sin(uTime * 1.6 + ip.x * 0.21 + ip.y * 0.17) * 0.6 + sin(uTime * 2.7 + ip.x * 0.63 - ip.y * 0.41) * 0.4;
       transformed.x += gust * 0.07 * hh * hh;

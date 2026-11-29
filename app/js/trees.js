@@ -116,7 +116,7 @@ export function buildForest({ scene, placements, aniso, files = IMPOSTOR, msaa =
       m.compose(v.set(p.x, p.y, p.z), q, s.set(k * p.w, k, k * p.w));
       mesh.setMatrixAt(i, m);
       data[i * 2] = p.variant; data[i * 2 + 1] = p.rot;
-      c.setHSL(0.22 + 0.05 * p.tint, 0.25 + 0.2 * p.tint, 0.85 + 0.15 * p.tint);
+      { const k = 0.68 + 0.45 * p.tint, w = (p.tint * 7.31) % 1; c.setRGB(k * (0.9 + 0.16 * w), k, k * (0.88 + 0.1 * (1 - w))); }   // each tree a slightly different shade
       mesh.setColorAt(i, c); cx += p.x; cz += p.z;
     });
     g2.setAttribute('treeData', new THREE.InstancedBufferAttribute(data, 2));

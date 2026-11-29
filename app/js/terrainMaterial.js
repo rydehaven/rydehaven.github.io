@@ -72,7 +72,13 @@ float rFar = smoothstep(25.0, 140.0, length(vViewPosition));   // small-tile lay
 float rockFar = smoothstep(800.0, 2200.0, length(vViewPosition));   // rock is tiled large, so it keeps its texture almost to the horizon
 // layers that aren't present here are skipped entirely (most of a map is one or two layers)
 vec3 tcol = vec3(0.0);
-if (sw.x > 0.003) tcol += twoScale(tDiff0, wuv * tScale.x).rgb * tTint0 * tDet * sw.x;
+if (sw.x > 0.003) {   // grass: natural patches so far fields aren't one flat green (darker hollows, sunny yellow-green, cooler lush bits)
+  vec3 gc = twoScale(tDiff0, wuv * tScale.x).rgb * tTint0 * tDet;
+  float g1 = tNoise(vTriP.xz / 140.0 + 3.7), g2 = tNoise(vTriP.xz / 38.0 + 9.1), g3 = tNoise(vTriP.xz / 300.0 - 4.2);
+  gc *= mix(0.82, 1.12, g1 * 0.6 + g2 * 0.4);
+  gc *= mix(vec3(0.92, 1.0, 1.06), vec3(1.1, 1.04, 0.86), smoothstep(0.25, 0.8, g3));
+  tcol += gc * sw.x;
+}
 if (sw.y > 0.003) tcol += mix(twoScale(tDiff1, wuv * tScale.y).rgb, textureLod(tDiff1, vec2(0.5), 12.0).rgb, rFar) * tTint1 * sw.y;
 // far away the small rock pattern turns into shimmering moire: fade it to the rock's average colour with broad, soft patches
 if (sw.z > 0.003) {
@@ -130,6 +136,6 @@ normal = normalize(tbn * mapN);`;
       .replace('#include <normal_fragment_maps>', normFrag);
   };
   if (hq) mat.defines = { TERRAIN_HQ: 1 };
-  mat.customProgramCacheKey = () => 'terrain-splat-v13' + (hq ? '-hq' : '');
+  mat.customProgramCacheKey = () => 'terrain-splat-v14' + (hq ? '-hq' : '');
   return { material: mat, uniforms: u };
 }
