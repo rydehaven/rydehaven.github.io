@@ -1,6 +1,6 @@
 // settings.js — everything the home screen lets you choose, remembered in this browser (localStorage).
-import { BIKE_OPTIONS } from './bikegen.js?v=105';
-import { PAINTS } from './kits.js?v=105';
+import { BIKE_OPTIONS } from './bikegen.js?v=106';
+import { PAINTS } from './kits.js?v=106';
 
 export const APP_NAME = 'EnduroKraft';                                   // the app's name, shown in the logo and window title
 export const BASE_CDA = 0.335;                                        // rider on the hoods, before bike/wheel savings

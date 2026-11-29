@@ -3,7 +3,7 @@
 // peaks (grass low down, rock on the steep faces, snow on top), drawn with the same ground material as the land,
 // so the haze, light and textures match. It starts below the land's edge and rises out of sight of the road.
 import * as THREE from 'three';
-import { fbm, ridged, smooth } from './noise.js?v=105';
+import { fbm, ridged, smooth } from './noise.js?v=106';
 
 export function backdropHeight(cfg, x, z) {
   const r = Math.hypot(x, z), { inner, outer, base = 150, peak = 1400, seed = 5 } = cfg;
@@ -14,7 +14,7 @@ export function backdropHeight(cfg, x, z) {
   const crest = ridged(x / 1700, z / 1700, 6, seed);                              // long ridges and summits
   const faces = ridged(x / 420, z / 420, 4, seed + 21);                           // gullies and buttresses on the faces
   const detail = fbm(x / 160, z / 160, 4, seed + 11);
-  const h = peak * (0.3 + 0.7 * big) * (0.45 * massif + 0.75 * Math.pow(crest, 1.6)) + 140 * faces * crest + 60 * detail;
+  const h = peak * (0.3 + 0.7 * big) * (0.45 * massif + 0.75 * Math.pow(crest, 1.6)) + 190 * faces * crest + 75 * detail + 22 * ridged(x / 90, z / 90, 3, seed + 31) * crest;   // gullies, buttresses and small crags
   return base * 0.6 + rise * (base + h) - (1 - rise) * 120;
 }
 
@@ -30,7 +30,7 @@ export function buildBackdrop({ scene, material, cfg }) {
   const idx = [];
   for (let j = 0; j < RN - 1; j++) for (let i = 0; i < AN; i++) {
     const a = j * AN + i, b = j * AN + (i + 1) % AN, c = (j + 1) * AN + i, d = (j + 1) * AN + (i + 1) % AN;
-    idx.push(a, c, b, b, c, d);
+    idx.push(a, b, c, b, d, c);   // faces (and normals) point up at the sky, so the sun shades every ridge and gully
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -40,8 +40,11 @@ export function buildBackdrop({ scene, material, cfg }) {
   const nor = g.attributes.normal.array, snowFrom = cfg.snowFrom ?? 900;
   for (let o = 0; o < V; o++) {
     const x = pos[o * 3], y = pos[o * 3 + 1], z = pos[o * 3 + 2], ny = nor[o * 3 + 1], n = fbm(x / 260, z / 260, 3, 19);
-    let rock = Math.max(smooth(0.86, 0.66, ny), smooth(snowFrom - 450, snowFrom - 100, y + (n - 0.5) * 260));
-    let sn = smooth(snowFrom - 60, snowFrom + 200, y + (n - 0.5) * 300) * smooth(0.22, 0.5, ny + (n - 0.5) * 0.3);   // snow streaks: settles on ledges and gullies
+    let rock = 1;                                                                  // grey stone all over (the look that was liked)
+    const n2 = fbm(x / 70, z / 70, 3, 29);
+    let sn = Math.max(
+      smooth(snowFrom - 60, snowFrom + 200, y + (n - 0.5) * 300 + (n2 - 0.5) * 160) * smooth(0.35, 0.6, ny + (n2 - 0.5) * 0.4),   // streaks on ledges and gullies
+      smooth(snowFrom + 250, snowFrom + 450, y + (n2 - 0.5) * 140) * smooth(0.1, 0.3, ny));                                     // caps on the summits
     rock = Math.min(1, rock) * (1 - sn); const grass = Math.max(0, 1 - rock - sn);
     col.set([grass, 0, rock], o * 3); snow[o] = sn;
   }
