@@ -4,7 +4,7 @@
 //
 // Unlike the other maps, the ELEVATION PROFILE is designed by hand (PROFILE below) and the land is
 // shaped around the road, so every climb is exactly as long and steep as written here.
-import { fbm, smooth } from '../js/noise.js?v=89';
+import { fbm, smooth } from '../js/noise.js?v=90';
 
 export const RACE = (() => {
   // ---- the lap, segment by segment: [length m, climb m, climb name or null] ----
@@ -148,7 +148,7 @@ export const RACE = (() => {
       rockSlope: [0.42, 0.6], // rock only on really steep ground, so the hills stay green
     },
     // color grade per terrain layer: pushes the dry Poly Haven grass toward summer green
-    tints: { grass: [0.78, 0.86, 0.8], dirt: [0.9, 1.0, 0.9], rock: [0.92, 1.05, 0.92] },
+    tints: { grass: [0.9, 0.95, 0.9], dirt: [0.9, 1.0, 0.9], rock: [0.92, 1.05, 0.92] },
     naturalHeight,
     routePolyline: () => ({ pts: PTS, hairpins: 0 }),
     elevation: (frac) => profileY(frac * T),   // designed profile (frac = 0..1 around the lap)
@@ -164,7 +164,7 @@ export const RACE = (() => {
     houseTextures: { stone: 'castle_wall_slates', brick: 'medieval_red_brick', wood: 'roof_planks', thatch: 'reed_roof_03', ridge: 'reed_roof_03_ridge' },
     walls: { wall: 'fort_wall', cap: 'fort_trim', cutMin: 2.2, fillMin: 3 },   // only where the road really cuts in / sits up high
     finish: { barriersBefore: 300, barriersAfter: 120, flammeRouge: true },
-    roadTint: 0x9ea3ad,   // a little darker and cooler than the raw photo
+    roadTint: 0x868c96,   // a little darker and cooler than the raw photo
     textures: { road: 'asphalt_01', grass: 'meadow', dirt: 'sparse_grass', rock: 'rocky_terrain_03' },
     // fields: rocky_terrain_02 gives stones, patches and variation; grass_ground adds fine grass up close
     detail: { texture: 'meadow', meters: 0.9, strength: 0.5 },

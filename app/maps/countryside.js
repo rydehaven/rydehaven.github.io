@@ -1,6 +1,6 @@
 // maps/countryside.js — ROLLING COUNTRYSIDE: a ~10 km loop of short punchy rollers through
 // farmland and pine woods, with a twisty inner section. No snow, gentle grades.
-import { fbm, smooth, gauss } from '../js/noise.js?v=89';
+import { fbm, smooth, gauss } from '../js/noise.js?v=90';
 
 export const COUNTRYSIDE = (() => {
   const world = {
@@ -58,9 +58,10 @@ export const COUNTRYSIDE = (() => {
     world,
     naturalHeight,
     routePolyline,
+    roadTint: 0x868c96,   // darker, cooler tarmac
     textures: { road: 'asphalt_02', grass: 'meadow', dirt: 'sparse_grass', rock: 'rocky_terrain_03' },
     // farmland look: grass pushed toward summer green, fine real grass up close, any rock tinted to blend with the fields
-    tints: { grass: [0.78, 0.86, 0.8], dirt: [0.9, 1.0, 0.9], rock: [0.9, 1.06, 0.9] },
+    tints: { grass: [0.9, 0.95, 0.9], dirt: [0.9, 1.0, 0.9], rock: [0.9, 1.06, 0.9] },
     detail: { texture: 'meadow', meters: 0.9, strength: 0.5 },
     sky: { color: 0xc6dbe8, fogNear: 180, fogFar: 3200 }   // soft haze on the far hills,
   };

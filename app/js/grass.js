@@ -4,7 +4,7 @@
 // the tufts within reach are copied into one InstancedMesh, so the GPU draws them all in a single call.
 // The blades fade down into the ground near the edge of the patch, so it never pops in.
 import * as THREE from 'three';
-import { heightAt } from './world.js?v=89';
+import { heightAt } from './world.js?v=90';
 
 const CELL = 8;                                   // m
 
@@ -53,7 +53,7 @@ export function makeGrass({ scene, T, world, tint, density = 1, radius = 80, sha
   for (let dz = -cells; dz <= cells; dz++) for (let dx = -cells; dx <= cells; dx++) if ((dx * dx + dz * dz) * CELL * CELL <= (radius + CELL) ** 2) RING.push([dx, dz, dx * dx + dz * dz]);
   RING.sort((a, b) => a[2] - b[2]);
   const MAX = Math.min(60000, Math.round(RING.length * perCell * 0.7) + 500);
-  const base = new THREE.Color(0x6f9a32);                        // close to the grass on the ground, so blades grow out of it
+  const base = new THREE.Color(0x6a8a3c);                        // close to the grass on the ground, so blades grow out of it
   if (tint) base.setRGB(base.r * tint[0], base.g * tint[1], base.b * tint[2]);
 
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.9, metalness: 0 });   // standard, so it gets the same sky light as the ground
