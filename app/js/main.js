@@ -1,37 +1,37 @@
 // main.js — the shared ENGINE: start screen, then builds the chosen map (maps/*.js) and runs the ride.
 import * as THREE from 'three';
-import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm } from './world.js?v=106';
-import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=106';
-import { MAPS } from '../maps/index.js?v=106';
-import { buildForest } from './trees.js?v=106';
-import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=106';
-import { makeTerrainMaterial } from './terrainMaterial.js?v=106';
-import { buildWalls } from './walls.js?v=106';
-import { buildFinish, buildKomMarkers } from './finish.js?v=106';
-import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=106';
-import { makePauseMenu } from './pausemenu.js?v=106';
-import { makeRemote } from './remote.js?v=106';
-import { makeNet, NET_MAX } from './net.js?v=106';
-import { layoutHouses } from './housegen.js?v=106';
-import { buildHouses } from './houses.js?v=106';
-import { buildBike } from './bike.js?v=106';
-import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=106';
-import { showHome } from './home.js?v=106';
-import { loadRider } from './rider.js?v=106';
-import { RIDING_STYLES } from './riderpose.js?v=106';
-import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=106';
-import { trainer, setErg, setSim } from './trainer.js?v=106';
-import { initDevices } from './devices.js?v=106';
-import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=106';
-import { mi, mph, ft, ftStr, shortDist } from './units.js?v=106';
-import { getKit, paintById, addMeters } from './kits.js?v=106';
-import { heightScale } from './rider.js?v=106';
-import { ensureAgreed } from './agree.js?v=106';
-import { makeGrass } from './grass.js?v=106';
-import { makeDevRide } from './devride.js?v=106';
-import { makeRocks } from './rocks.js?v=106';
-import { buildBackdrop, backdropTreeSpots } from './backdrop.js?v=106';
-import { makeFx } from './fx.js?v=106';
+import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm, routeIndex } from './world.js?v=107';
+import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=107';
+import { MAPS } from '../maps/index.js?v=107';
+import { buildForest } from './trees.js?v=107';
+import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=107';
+import { makeTerrainMaterial } from './terrainMaterial.js?v=107';
+import { buildWalls } from './walls.js?v=107';
+import { buildFinish, buildKomMarkers } from './finish.js?v=107';
+import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=107';
+import { makePauseMenu } from './pausemenu.js?v=107';
+import { makeRemote } from './remote.js?v=107';
+import { makeNet, NET_MAX } from './net.js?v=107';
+import { layoutHouses } from './housegen.js?v=107';
+import { buildHouses } from './houses.js?v=107';
+import { buildBike } from './bike.js?v=107';
+import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=107';
+import { showHome } from './home.js?v=107';
+import { loadRider } from './rider.js?v=107';
+import { RIDING_STYLES } from './riderpose.js?v=107';
+import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=107';
+import { trainer, setErg, setSim } from './trainer.js?v=107';
+import { initDevices } from './devices.js?v=107';
+import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=107';
+import { mi, mph, ft, ftStr, shortDist } from './units.js?v=107';
+import { getKit, paintById, addMeters } from './kits.js?v=107';
+import { heightScale } from './rider.js?v=107';
+import { ensureAgreed } from './agree.js?v=107';
+import { makeGrass } from './grass.js?v=107';
+import { makeDevRide } from './devride.js?v=107';
+import { makeRocks } from './rocks.js?v=107';
+import { buildBackdrop, backdropTreeSpots } from './backdrop.js?v=107';
+import { makeFx } from './fx.js?v=107';
 
 const $ = (id) => document.getElementById(id);
 const status = (t) => { $('loading').textContent = t; };
@@ -102,7 +102,7 @@ const SUN_DIR = new THREE.Vector3(0.45, 0.8, 0.35).normalize();
 // ---------- world ----------
 status(`Building ${MAP.name}…`);
 await new Promise((r) => setTimeout(r, 30));
-const { route: R, terrain: T } = buildWorld(MAP);
+const { route: R, terrain: T, others: OTHER_ROADS } = buildWorld(MAP);
 
 // ---------- textures (placeholders first, then config files) ----------
 const slotCfg = (k) => (MAP.textures && MAP.textures[k] ? TEXLIB[MAP.textures[k]] : null); // library entry or null
@@ -115,12 +115,14 @@ for (const k of Object.keys(SLOT_INFO)) {
 // ---------- road + shoulders + markings (extruded along the spline) ----------
 const camber = (s) => 0.04 * (1 - (s / WORLD.roadHalf) ** 2);
 const ROAD_LIFT = 0.02;                                            // road ribbon sits this far above the route line
-function ribbon(profile, every = 1) {
+function ribbon(profile, every = 1, RR = R, from = 0, count = -1) {
   // profile: [[s (m across, + = right), dy], ...]. UV = (s meters, distance meters).
-  const rows = Math.floor(R.n / every) + 1, cols = profile.length;
+  // RR/from/count: draw part of another road (the other routes of this world), samples from..from+count
+  const R = RR, whole = count < 0;
+  const rows = whole ? Math.floor(R.n / every) + 1 : count, cols = profile.length;
   const pos = new Float32Array(rows * cols * 3), uv = new Float32Array(rows * cols * 2), idx = [];
   for (let r = 0; r < rows; r++) {
-    const i = (r * every) % R.n, d = r * every * R.ds; // last row repeats sample 0 at d = length
+    const i = whole ? (r * every) % R.n : (from + r) % R.n, d = whole ? r * every * R.ds : (from + r) * R.ds; // last row repeats sample 0 at d = length
     const rx = -R.fz[i], rz = R.fx[i];
     for (let c = 0; c < cols; c++) {
       const [s, dy] = profile[c], o = (r * cols + c);
@@ -166,6 +168,58 @@ if (MAP.lines !== false) {
     const a = side * (RH - LIN), b = side * (RH - LIN - LW), lo = Math.min(a, b), hi = Math.max(a, b), p = [[lo, ly(lo)], [hi, ly(hi)]];   // left to right, so it faces up
     const m = new THREE.Mesh(ribbon(p), lineMat); m.receiveShadow = true; scene.add(m);
   }
+}
+
+// the other routes' roads in this world: drawn wherever they leave this route's road (shared road is drawn once)
+{
+  const mine = routeIndex(R), lineMat2 = new THREE.MeshStandardMaterial({ color: 0xe9e9e2, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  for (const O of OTHER_ROADS || []) {
+    const off = new Uint8Array(O.n), farOff = new Uint8Array(O.n);
+    for (let i = 0; i < O.n; i++) { off[i] = mine(O.x[i], O.z[i], 1.5) < 0 ? 1 : 0; farOff[i] = mine(O.x[i], O.z[i], 2 * RH + 3) < 0 ? 1 : 0; }
+    const runs = (mask, pad) => {           // [start, count] runs of samples where mask is set (wrapping the loop)
+      const out = []; let s0 = -1;
+      const st = mask.indexOf(0); if (st < 0) return [[0, O.n + 1]];
+      for (let k = 1; k <= O.n; k++) { const i = (st + k) % O.n;
+        if (mask[i] && s0 < 0) s0 = i;
+        if (!mask[i] && s0 >= 0) { out.push([(s0 - pad + O.n) % O.n, ((i - s0 + O.n) % O.n) + 2 * pad]); s0 = -1; } }
+      return out;
+    };
+    for (const [a, c] of runs(off, 2)) { const m = new THREE.Mesh(ribbon(roadProfile, 1, O, a, c), roadMat); m.receiveShadow = true; scene.add(m); }
+    if (MAP.lines !== false) for (const [a, c] of runs(farOff, 0)) for (const side of [-1, 1]) {
+      const LW = 0.12, LIN = 0.22, ly = (x) => camber(x) + ROAD_LIFT + 0.006, a1 = side * (RH - LIN), b1 = side * (RH - LIN - LW), lo = Math.min(a1, b1), hi = Math.max(a1, b1);
+      const m = new THREE.Mesh(ribbon([[lo, ly(lo)], [hi, ly(hi)]], 1, O, a, c), lineMat2); m.receiveShadow = true; scene.add(m);
+    }
+  }
+}
+
+// bridges (stone deck, parapets and piers down into the canyon) and snow banks along the road high up
+{
+  const roadsHere = [R, ...(OTHER_ROADS || [])], mine = routeIndex(R);
+  const runsOf = (O, pred) => { const out = []; let s0 = -1;
+    for (let i = 0; i <= O.n; i++) { const ok = i < O.n && pred(i); if (ok && s0 < 0) s0 = i; if (!ok && s0 >= 0) { out.push([s0, i - s0]); s0 = -1; } }
+    return out; };
+  const stone = new THREE.MeshStandardMaterial({ color: 0x9d9a93, roughness: 0.95, side: THREE.DoubleSide });   // plain dressed stone
+  const snowMat = new THREE.MeshStandardMaterial({ color: 0xf4f6fa, roughness: 0.85 });
+  roadsHere.forEach((O, oi) => {
+    const mineToo = (i) => oi === 0 || mine(O.x[i], O.z[i], 1.5) < 0;      // other roads: only where they're not on this road
+    if (O.bridge) for (const [a, c] of runsOf(O, (i) => O.bridge[i] && mineToo(i))) {
+      const W2 = RH + 0.7, s0 = Math.max(0, a - 3), cnt = c + 6;
+      scene.add(new THREE.Mesh(ribbon([[-W2, 0.05], [-W2, -1.4], [W2, -1.4], [W2, 0.05]], 1, O, s0, cnt), stone));       // deck
+      for (const sd of [-1, 1]) scene.add(new THREE.Mesh(ribbon([[sd * W2, 0.05], [sd * W2, 1.0], [sd * (W2 - 0.35), 1.0], [sd * (W2 - 0.35), 0.05]], 1, O, s0, cnt), stone));   // parapets
+      for (const f of [0.33, 0.67]) {                                                                                     // piers
+        const i = a + Math.round(c * f), top = O.y[i] - 1.4, bot = heightAt(T, O.x[i], O.z[i]) - 2, h = Math.max(1, top - bot);
+        const p = new THREE.Mesh(new THREE.BoxGeometry(2 * W2 - 0.6, h, 3.2), stone);
+        p.position.set(O.x[i], bot + h / 2, O.z[i]); p.rotation.y = Math.atan2(O.fx[i], O.fz[i]); p.castShadow = p.receiveShadow = true; scene.add(p);
+      }
+    }
+    if (hasSnow) for (const [a, c] of runsOf(O, (i) => O.y[i] > WORLD.snowFrom + 15 && !(O.bridge && O.bridge[i]) && mineToo(i))) {
+      if (c < 20) continue;
+      for (const sd of [-1, 1]) {
+        const m = new THREE.Mesh(ribbon([[sd * (RH + 0.25), -0.05], [sd * (RH + 0.8), 0.55], [sd * (RH + 1.6), 0.75], [sd * (RH + 2.8), 0.1]].sort((p, q) => p[0] - q[0]), 1, O, a, c), snowMat);
+        m.receiveShadow = true; scene.add(m);
+      }
+    }
+  });
 }
 
 // ---------- terrain chunks (world-space UVs in meters) ----------

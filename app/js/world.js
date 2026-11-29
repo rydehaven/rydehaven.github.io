@@ -1,7 +1,7 @@
 // world.js — map-independent world generation (no Three.js). A MAP object (see maps/) supplies:
 //   world settings, naturalHeight(x, z) and routePolyline() -> { pts: [[x, z], ...], hairpins }.
 // The ROUTE is the source of truth: road mesh, terrain carving, props and ride physics read it.
-import { fbm, smooth } from './noise.js?v=106';
+import { fbm, smooth } from './noise.js?v=107';
 export { fbm, smooth };
 
 function circularSmooth(arr, win) {
@@ -29,7 +29,23 @@ function resampleClosed(P, step) {
   return { x, z, n, ds, length };
 }
 
-export function buildRoute(map) {
+// Nearest-point lookup over a route's samples (for joining roads that share tarmac).
+export function routeIndex(R, CELL = 20) {
+  const grid = new Map(), key = (cx, cz) => cx * 100003 + cz;
+  for (let i = 0; i < R.n; i++) { const k = key(Math.floor(R.x[i] / CELL), Math.floor(R.z[i] / CELL)); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i); }
+  return (x, z, maxD) => {
+    const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL); let best = -1, bd = maxD * maxD;
+    for (let ox = -1; ox <= 1; ox++) for (let oz = -1; oz <= 1; oz++) {
+      const l = grid.get(key(cx + ox, cz + oz)); if (!l) continue;
+      for (const i of l) { const d = (R.x[i] - x) ** 2 + (R.z[i] - z) ** 2; if (d < bd) { bd = d; best = i; } }
+    }
+    return best;
+  };
+}
+
+// locks: routes already built in the same world. Where this route runs on the same road as one of them, it takes
+// that road's heights exactly, so shared tarmac is one road (the rest of this route ramps in and out of it).
+export function buildRoute(map, locks = []) {
   const W = map.world, naturalHeight = map.naturalHeight;
   const poly = map.routePolyline();
   // 1. resample at 2 m, round off corners (leg -> hairpin joins), resample at ds
@@ -49,12 +65,43 @@ export function buildRoute(map) {
     for (let i = 0; i < n; i++) y[i] = naturalHeight(x[i], z[i]);
     y = circularSmooth(y, Math.round(120 / ds) | 1);
   }
-  const step = W.maxGrade * ds;
+  // fixed heights: shared road with routes already built, and bridge decks (straight between the two rims)
+  const fixed = new Float64Array(n).fill(NaN), shared = new Uint8Array(n), bridge = new Uint8Array(n);
+  for (const L of locks) {
+    const near = routeIndex(L);
+    for (let i = 0; i < n; i++) { const j = near(x[i], z[i], 2.5); if (j >= 0) { fixed[i] = L.y[j]; shared[i] = 1; } }
+  }
+  for (const b of map.bridges || []) {
+    const bx = b.x2 - b.x1, bz = b.z2 - b.z1, bl2 = bx * bx + bz * bz;
+    const on = []; for (let i = 0; i < n; i++) {
+      const t = ((x[i] - b.x1) * bx + (z[i] - b.z1) * bz) / bl2, d = Math.hypot(x[i] - b.x1 - bx * t, z[i] - b.z1 - bz * t);
+      if (t >= 0 && t <= 1 && d < 6) on.push([i, t]);
+    }
+    if (on.length < 2) continue;
+    // deck heights: the road's own (smoothed) height at the two ends, so it runs straight onto the bridge
+    let ia = on[0][0], ib = on[0][0], ta = 2, tb = -1;
+    for (const [i, t] of on) { if (t < ta) { ta = t; ia = i; } if (t > tb) { tb = t; ib = i; } }
+    const ya = b.y1 ?? y[ia], yb = b.y2 ?? y[ib];
+    for (const [i, t] of on) { fixed[i] = ya + (yb - ya) * (t - ta) / Math.max(1e-6, tb - ta); bridge[i] = 1; }
+  }
+  const step = W.maxGrade * ds, isFixed = (i) => fixed[i] === fixed[i];
+  for (let i = 0; i < n; i++) if (isFixed(i)) y[i] = fixed[i];
   for (let pass = 0; pass < 6; pass++) {
-    for (let i = 0; i < n; i++) { const p = y[(i - 1 + n) % n]; y[i] = Math.min(p + step, Math.max(p - step, y[i])); }
-    for (let i = n - 1; i >= 0; i--) { const p = y[(i + 1) % n]; y[i] = Math.min(p + step, Math.max(p - step, y[i])); }
+    for (let i = 0; i < n; i++) { if (isFixed(i)) continue; const p = y[(i - 1 + n) % n]; y[i] = Math.min(p + step, Math.max(p - step, y[i])); }
+    for (let i = n - 1; i >= 0; i--) { if (isFixed(i)) continue; const p = y[(i + 1) % n]; y[i] = Math.min(p + step, Math.max(p - step, y[i])); }
   }
   y = circularSmooth(y, Math.round((map.elevation ? 20 : 60) / ds) | 1);
+  for (let i = 0; i < n; i++) if (isFixed(i)) y[i] = fixed[i];
+  if (locks.length || (map.bridges || []).length) {   // ease the joins: re-smooth only the free road
+    for (let pass = 0; pass < 3; pass++) {
+      const s = circularSmooth(y, Math.round(30 / ds) | 1);
+      for (let i = 0; i < n; i++) if (!isFixed(i)) y[i] = s[i];
+    }
+    for (let pass = 0; pass < 4; pass++) {   // and keep every slope under the limit after all that
+      for (let i = 0; i < n; i++) { if (isFixed(i)) continue; const p = y[(i - 1 + n) % n]; y[i] = Math.min(p + step, Math.max(p - step, y[i])); }
+      for (let i = n - 1; i >= 0; i--) { if (isFixed(i)) continue; const p = y[(i + 1) % n]; y[i] = Math.min(p + step, Math.max(p - step, y[i])); }
+    }
+  }
   // 3. tangents + grade
   const fx = new Float32Array(n), fz = new Float32Array(n), grade = new Float32Array(n), yy = new Float32Array(y);
   let ascent = 0;
@@ -65,7 +112,7 @@ export function buildRoute(map) {
     grade[i] = (y[b] - y[a]) / (2 * ds);
     ascent += Math.max(0, y[(i + 1) % n] - y[i]);
   }
-  return { n, ds, length, x, y: yy, z, fx, fz, grade, ascent, hairpins: poly.hairpins };
+  return { n, ds, length, x, y: yy, z, fx, fz, grade, ascent, hairpins: poly.hairpins, shared, bridge };
 }
 
 // Sample the route at any distance (wraps around the loop).
@@ -78,17 +125,18 @@ export function sampleRoute(R, dist) {
 }
 
 // ---------- terrain ----------
-export function buildTerrain(R, map) {
+export function buildTerrain(Rs, map) {
+  if (!Array.isArray(Rs)) Rs = [Rs];
   const W = map.world, naturalHeight = map.naturalHeight;
   const N = W.cells + 1, sp = W.size / W.cells, half = W.size / 2;
   const height = new Float32Array(N * N), dist = new Float32Array(N * N);
 
   const CELL = 36, grid = new Map(), key = (cx, cz) => cx * 100000 + cz;
-  for (let i = 0; i < R.n; i += 2) {
+  Rs.forEach((R, ri) => { for (let i = 0; i < R.n; i += 2) {
     const k = key(Math.floor(R.x[i] / CELL), Math.floor(R.z[i] / CELL));
     if (!grid.has(k)) grid.set(k, []);
-    grid.get(k).push(i);
-  }
+    grid.get(k).push(ri * 1e7 + i);
+  } });
   // flat road bed: ground sits just under the asphalt out to `inner`, then blends back to the land
   const inner = W.roadHalf + W.shoulder + (W.roadBedExtra ?? 1.0), drop = W.roadBedDrop ?? 0.08;
   for (let iz = 0; iz < N; iz++) {
@@ -102,13 +150,15 @@ export function buildTerrain(R, map) {
       for (let ox = -1; ox <= 1; ox++) for (let oz = -1; oz <= 1; oz++) {
         const list = grid.get(key(cx + ox, cz + oz));
         if (!list) continue;
-        for (const i of list) {
+        for (const code of list) {
+          const R = Rs[Math.floor(code / 1e7)], i = code % 1e7;
           const k = (i + 2) % R.n;
           const ax = R.x[i], az = R.z[i], bx = R.x[k] - ax, bz = R.z[k] - az;
           let t = ((px - ax) * bx + (pz - az) * bz) / (bx * bx + bz * bz);
           t = Math.max(0, Math.min(1, t));
           const d = Math.hypot(px - ax - bx * t, pz - az - bz * t);
           if (d >= W.corridor) continue;
+          if (R.bridge && R.bridge[i] && R.bridge[k]) { if (d < best) best = d; continue; }   // under a bridge: leave the canyon as it is
           const ry = R.y[i] + (R.y[k] - R.y[i]) * t - drop;
           const w = 1 / (Math.max(d - inner, 0) + 0.3) ** 4;
           wsum += w; ysum += w * ry;
@@ -158,8 +208,18 @@ export function gridIndex(T, x, z) {
   return iz * T.N + ix;
 }
 
+// Every route of a world, built in order: later routes take the heights of earlier ones where they share road.
+export function buildNetwork(routes) {
+  const out = [];
+  for (const m of routes) out.push(buildRoute(m, out.slice()));
+  return out;
+}
+// The world for one route: its own road, the other roads of its world (if it shares a landscape with them), and the
+// ground carved for all of them. map.network = the list of routes that share this landscape (first one first).
 export function buildWorld(map) {
-  const route = buildRoute(map);
-  const terrain = buildTerrain(route, map);
-  return { route, terrain };
+  const net = map.network ? map.network() : [map];
+  const all = buildNetwork(net), me = net.indexOf(map);
+  const route = all[me < 0 ? 0 : me], others = all.filter((r, i) => i !== me);
+  const terrain = buildTerrain(all, map);
+  return { route, terrain, others };
 }
