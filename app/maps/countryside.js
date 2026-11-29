@@ -1,6 +1,6 @@
 // maps/countryside.js — ROLLING COUNTRYSIDE: a ~10 km loop of short punchy rollers through
 // farmland and pine woods, with a twisty inner section. No snow, gentle grades.
-import { fbm, smooth, gauss } from '../js/noise.js?v=107';
+import { fbm, smooth, gauss } from '../js/noise.js?v=108';
 
 export const COUNTRYSIDE = (() => {
   const world = {
@@ -39,23 +39,65 @@ export const COUNTRYSIDE = (() => {
     const t2 = t * t, t3 = t2 * t;
     return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
   };
-  function routePolyline() {
-    const P = POINTS.map(([x, z]) => [x * 0.85, z * 0.85]), m = P.length, pts = [];
-    for (let i = 0; i < m; i++) {
-      const a = P[(i - 1 + m) % m], b = P[i], c = P[(i + 1) % m], d = P[(i + 2) % m];
-      for (let k = 0; k < 60; k++) { const t = k / 60; pts.push([cr(a[0], b[0], c[0], d[0], t), cr(a[1], b[1], c[1], d[1], t)]); }
+  const P = POINTS.map(([x, z]) => [x * 0.85, z * 0.85]), M = P.length, K = 60;
+  // the main loop's road, densely: control point i starts at pts[i * K]
+  const LOOP = [];
+  for (let i = 0; i < M; i++) {
+    const a = P[(i - 1 + M) % M], b = P[i], c = P[(i + 1) % M], d = P[(i + 2) % M];
+    for (let k = 0; k < K; k++) { const t = k / K; LOOP.push([cr(a[0], b[0], c[0], d[0], t), cr(a[1], b[1], c[1], d[1], t)]); }
+  }
+  function routePolyline() { return { pts: LOOP.slice(), hairpins: 0 }; }
+  // part of the main loop's road, from control point i0 to i1 (going forward, wrapping)
+  const along = (i0, i1) => { const out = []; for (let j = i0 * K; ; j++) { const jj = j % (M * K); out.push(LOOP[jj]); if (jj === (i1 % M) * K) break; } return out; };
+  // a new road from the end of one stretch to the start of the next, through control points (smooth, joins in line)
+  function link(from, via, to) {
+    const C = [from[from.length - 3] || from[0], from[from.length - 1], ...via, to[0], to[2] || to[1]], out = [];
+    for (let i = 1; i < C.length - 2; i++) for (let k = 1; k <= 40; k++) {
+      const t = k / 40; if (i === C.length - 3 && k === 40) break;
+      out.push([cr(C[i - 1][0], C[i][0], C[i + 1][0], C[i + 2][0], t), cr(C[i - 1][1], C[i][1], C[i + 1][1], C[i + 2][1], t)]);
     }
-    return { pts, hairpins: 0 };
+    return out;
+  }
+  const S = (x, z) => [x * 0.85, z * 0.85];
+  // start the loop at a given point index (each route starts and finishes somewhere different)
+  const startAt = (pts, k) => [...pts.slice(k), ...pts.slice(0, k)];
+  // ORCHARD RING: the big outer loop, skipping the twisty middle: a new road down the west side closes it
+  function orchardPolyline() {
+    const a = along(0, 15), b = along(0, 1);
+    const w = link(a, [S(-1330, 150), S(-1400, -250)], b);
+    const pts = [...a, ...w];
+    return { pts: startAt(pts, 8 * K + 20), hairpins: 0 };          // start/finish on the east side
+  }
+  // MILLRACE LOOP: the twisty middle and the south, then a new road straight up the middle of the valley
+  function millracePolyline() {
+    const a = along(15, 4), b = along(12, 15);
+    const mid = link(a, [S(760, -700), S(560, -150), S(520, 420)], b);
+    const pts = [...a, ...mid, ...b.slice(1, -1)];
+    return { pts: startAt(pts, a.length + Math.floor(mid.length / 2)), hairpins: 0 };   // start/finish on the new middle road
   }
 
+  const LOOKS = {
+    roadTint: 0x868c96,
+    textures: { road: 'asphalt_02', grass: 'meadow', dirt: 'sparse_grass', rock: 'rocky_terrain_03' },
+    tints: { grass: [0.9, 0.95, 0.9], dirt: [0.9, 1.0, 0.9], rock: [0.9, 1.06, 0.9] },
+    detail: { texture: 'meadow', meters: 0.9, strength: 0.5 },
+    sky: { color: 0xc6dbe8, fogNear: 180, fogFar: 3200 },
+  };
+  const ORCHARD = { id: 'orchard', name: 'Orchard Ring', blurb: 'The long way round: the outer farm roads and a new western lane through the orchards.',
+    climbs: [], world, naturalHeight, routePolyline: orchardPolyline, ...LOOKS };
+  const MILLRACE = { id: 'millrace', name: 'Millrace Loop', blurb: 'The twisty middle, Church Hill, then the mill road straight up the valley.',
+    climbs: [], world, naturalHeight, routePolyline: millracePolyline, ...LOOKS };
+  MILLRACE.climbs = [{ name: 'Church Hill', from: 0.4901, to: 0.5536 }];   // same Church Hill as the main loop (shared road)
+
   return {
+    orchard: ORCHARD, millrace: MILLRACE,
     id: 'countryside',
     name: 'Harvest Hills Loop',
     climbs: [
       { name: 'Church Hill', from: 0.8436, to: 0.8993 },
     ],
     blurb: 'Rolling farmland and pine woods: short punchy rollers and a twisty inner loop.',
-    world,
+    world: { ...world, trees: { ...world.trees, count: 14000 } },
     naturalHeight,
     routePolyline,
     roadTint: 0x868c96,   // darker, cooler tarmac
@@ -66,3 +108,5 @@ export const COUNTRYSIDE = (() => {
     sky: { color: 0xc6dbe8, fogNear: 180, fogFar: 3200 }   // soft haze on the far hills,
   };
 })();
+export const ORCHARD = COUNTRYSIDE.orchard, MILLRACE = COUNTRYSIDE.millrace;
+COUNTRYSIDE.network = ORCHARD.network = MILLRACE.network = () => [COUNTRYSIDE, ORCHARD, MILLRACE];
