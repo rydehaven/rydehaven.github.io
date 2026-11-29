@@ -3,7 +3,7 @@
 // peaks: warm layered rock, dark gullies, snow streaks, meadows and woods on the lower slopes (painted per vertex,
 // with a real rock scan's relief on top). It starts below the land's edge and rises out of sight of the road.
 import * as THREE from 'three';
-import { fbm, ridged, smooth } from './noise.js?v=100';
+import { fbm, ridged, smooth } from './noise.js?v=101';
 
 export function backdropHeight(cfg, x, z) {
   const r = Math.hypot(x, z), { inner, outer, base = 150, peak = 1400, seed = 5 } = cfg;
@@ -66,8 +66,31 @@ export function buildBackdrop({ scene, cfg, lib, loadSlot, fine = true }) {
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
   // lighter haze than the land gets: enough to set the peaks back, not so much they wash out to a pale blur
-  mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n float fogF = smoothstep( fogNear, fogFar * 1.2, vFogDepth ) * 0.82;\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * vec3(1.1, 0.98, 0.9), fogF );\n#endif'); };
-  mat.customProgramCacheKey = () => 'backdrop-haze-v2';   // warm, deep haze: far ranges fade back in layers
+  // real rock texture from a scan, wrapped round the mountains from three sides (so cliffs aren't smeared), at two sizes:
+  // it only shades the painted colours lighter/darker, giving cracks, ledges and boulders
+  const uRock = { value: null }, uRockOn = { value: 0 };
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.tRock = uRock; sh.uniforms.uRockOn = uRockOn;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBP, vBN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBP = (modelMatrix * vec4(transformed, 1.0)).xyz; vBN = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vBP, vBN; uniform sampler2D tRock; uniform float uRockOn;
+      float rockLum(vec3 p, vec3 w, float sc) {
+        vec3 a = texture2D(tRock, p.zy * sc).rgb, b = texture2D(tRock, p.xz * sc).rgb, c = texture2D(tRock, p.xy * sc).rgb;
+        return dot(a * w.x + b * w.y + c * w.z, vec3(0.299, 0.587, 0.114));
+      }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      if (uRockOn > 0.5) {
+        vec3 w = pow(abs(normalize(vBN)), vec3(4.0)); w /= (w.x + w.y + w.z);
+        float avg = dot(textureLod(tRock, vec2(0.5), 12.0).rgb, vec3(0.299, 0.587, 0.114));
+        float d = rockLum(vBP, w, 1.0 / 60.0) * 0.55 + rockLum(vBP, w, 1.0 / 14.0) * 0.45;
+        float k = clamp(d / max(avg, 0.02), 0.45, 1.7);
+        float isRock = smoothstep(0.08, 0.25, diffuseColor.r - diffuseColor.g + 0.12);   // snow and grass keep most of their own look
+        diffuseColor.rgb *= mix(mix(1.0, k, 0.35), k, isRock);
+      }`)
+      .replace('#include <fog_fragment>', '#ifdef USE_FOG\n float fogF = smoothstep( fogNear, fogFar * 1.2, vFogDepth ) * 0.82;\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * vec3(1.1, 0.98, 0.9), fogF );\n#endif');
+  };
+  mat.customProgramCacheKey = () => 'backdrop-v3';   // rock texture + warm, deep haze (far ranges fade back in layers)
   const mesh = new THREE.Mesh(g, mat);
   mesh.name = 'backdrop'; mesh.receiveShadow = false; mesh.castShadow = false;
   scene.add(mesh);
@@ -75,6 +98,7 @@ export function buildBackdrop({ scene, cfg, lib, loadSlot, fine = true }) {
   const slot = lib && lib[cfg.rockTex || 'rocky_terrain_03'];
   if (slot && loadSlot) loadSlot(slot).then((got) => {
     if (got.nor) { got.nor.wrapS = got.nor.wrapT = THREE.RepeatWrapping; mat.normalMap = got.nor; mat.normalScale.set(1.6, 1.6); mat.needsUpdate = true; }
+    if (got.diff) { got.diff.wrapS = got.diff.wrapT = THREE.RepeatWrapping; uRock.value = got.diff; uRockOn.value = 1; }
   }).catch(() => {});
   return mesh;
 }

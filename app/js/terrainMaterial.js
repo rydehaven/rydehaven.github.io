@@ -4,6 +4,23 @@
 // real-world size. Two scales are mixed per layer to hide repetition.
 import * as THREE from 'three';
 
+// wildflower speckle: clusters of small white (and some yellow) dots, tiled every few metres over the grass.
+// Up close they're flowers; far away the texture's smaller versions blend them into soft pale patches on the slopes.
+function flowerTexture() {
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d'); let s = 7; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  for (let k = 0; k < 60; k++) {
+    const cx = r() * S, cy = r() * S, n = 6 + Math.floor(r() * 22), sp = 10 + r() * 40, yel = r() < 0.18;
+    for (let i = 0; i < n; i++) {
+      const px = cx + (r() + r() + r() - 1.5) * sp, py = cy + (r() + r() + r() - 1.5) * sp, rad = 1.6 + r() * 2.4;
+      x.fillStyle = yel ? 'rgba(250,214,60,1)' : 'rgba(252,252,244,1)';
+      for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { x.beginPath(); x.arc(px + ox, py + oy, rad, 0, 6.283); x.fill(); }
+    }
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+
 export function makeTerrainMaterial(layers, hq = true) {
   const [g, d, r, w] = layers; // each { diff, nor, arm, meters, flipY }
   const u = {
@@ -14,6 +31,7 @@ export function makeTerrainMaterial(layers, hq = true) {
     tFlip: { value: new THREE.Vector4(1, 1, 1, 1) },
     tTint0: { value: new THREE.Color(1, 1, 1) }, tTint1: { value: new THREE.Color(1, 1, 1) },
     tTint2: { value: new THREE.Color(1, 1, 1) }, tTint3: { value: new THREE.Color(1, 1, 1) },
+    tFlowers: { value: typeof document !== 'undefined' ? flowerTexture() : null },
     tDetail: { value: g.diff }, tDetailNor: { value: g.nor }, uDetail: { value: new THREE.Vector2(1, 0) }, // (1/meters, strength)
   };
   // Assigning map/normalMap/roughnessMap only turns on the shader paths + UV varyings;
@@ -26,6 +44,7 @@ export function makeTerrainMaterial(layers, hq = true) {
 uniform sampler2D tDiff0, tDiff1, tDiff2, tDiff3, tNor0, tNor1, tNor2, tNor3, tArm0, tArm1, tArm2, tArm3;
 uniform vec4 tScale, tFlip;
 uniform vec3 tTint0, tTint1, tTint2, tTint3;   // per-layer color grade (map.tints)
+uniform sampler2D tFlowers;
 uniform sampler2D tDetail, tDetailNor; uniform vec2 uDetail;   // detail texture on the grass layer
 varying float vSnow;
 varying vec3 vTriP, vTriN;
@@ -82,6 +101,12 @@ if (sw.x > 0.003) {   // grass: natural patches so far fields aren't one flat gr
   float g1 = gNoise(vTriP.xz / 140.0 + 3.7), g2 = gNoise(vTriP.xz / 45.0 + 9.1), g3 = gNoise(vTriP.xz / 300.0 - 4.2);
   gc *= mix(0.86, 1.1, g1 * 0.7 + g2 * 0.3);
   gc *= mix(vec3(0.92, 1.0, 1.06), vec3(1.1, 1.04, 0.86), smoothstep(0.25, 0.8, g3));
+  // wildflowers in drifts: a big soft mask says where meadows are in flower, the speckle texture draws the flowers
+  float bloom = smoothstep(0.4, 0.72, gNoise(vTriP.xz / 85.0 - 2.3));
+  float flFar = smoothstep(30.0, 70.0, length(vViewPosition));        // past ~50 m the dots would shimmer: use a soft pale wash instead
+  vec4 fl = flFar < 0.99 ? texture2D(tFlowers, vTriP.xz / 5.5) : vec4(0.0);
+  gc = mix(gc, fl.rgb / max(fl.a, 0.02) * 0.85, fl.a * bloom * 0.9 * (1.0 - flFar));
+  gc = mix(gc, vec3(0.78, 0.8, 0.66) * 0.8, bloom * 0.16 * flFar);
   tcol += gc * sw.x;
 }
 if (sw.y > 0.003) tcol += mix(twoScale(tDiff1, wuv * tScale.y).rgb, textureLod(tDiff1, vec2(0.5), 12.0).rgb, rFar) * tTint1 * sw.y;
@@ -141,6 +166,6 @@ normal = normalize(tbn * mapN);`;
       .replace('#include <normal_fragment_maps>', normFrag);
   };
   if (hq) mat.defines = { TERRAIN_HQ: 1 };
-  mat.customProgramCacheKey = () => 'terrain-splat-v15' + (hq ? '-hq' : '');
+  mat.customProgramCacheKey = () => 'terrain-splat-v18' + (hq ? '-hq' : '');
   return { material: mat, uniforms: u };
 }

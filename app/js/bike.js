@@ -1,8 +1,8 @@
 // bike.js — Three.js wrapper for the generated road bike: meshes, paint + ENDUROKRAFT decal, wheel spin and cadence.
 // Geometry is built once per frame/wheel combination and shared (the race field reuses it); materials are per bike.
 import * as THREE from 'three';
-import { bikeParts, BIKE, decalSpot } from './bikegen.js?v=100';
-import { decalColor } from './kits.js?v=100';
+import { bikeParts, BIKE, decalSpot } from './bikegen.js?v=101';
+import { decalColor } from './kits.js?v=101';
 
 const MAT = {
   carbon: { color: 0x0b0b0d, roughness: 0.32, metalness: 0.1 },

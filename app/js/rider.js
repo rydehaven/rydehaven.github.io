@@ -4,9 +4,9 @@
 // and the caller scales the whole rider + bike by height (a taller rider rides a bigger bike).
 // Files are fetched and parsed ONCE; every rider (you and the race field) shares them.
 import * as THREE from 'three';
-import { makeRiderPose } from './riderpose.js?v=100';
-import { BIKE, helmetGeometry } from './bikegen.js?v=100';
-import { KITS } from './kits.js?v=100';
+import { makeRiderPose } from './riderpose.js?v=101';
+import { BIKE, helmetGeometry } from './bikegen.js?v=101';
+import { KITS } from './kits.js?v=101';
 
 const RIDER_FILES = { json: 'rider/rider.json', bin: 'rider/rider.bin', helmet: 'rider/helmet.bin', diff: 'textures/rider/kit_diff.jpg', nor: 'textures/rider/kit_nor.jpg' };
 // Helmet: "Cycle Helmet" by markchester (Sketchfab, CC BY 4.0), converted by scripts/helmet_convert.py. Credited on the Credits page.
