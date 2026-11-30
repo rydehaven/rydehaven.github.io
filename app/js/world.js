@@ -1,7 +1,7 @@
 // world.js — map-independent world generation (no Three.js). A MAP object (see maps/) supplies:
 //   world settings, naturalHeight(x, z) and routePolyline() -> { pts: [[x, z], ...], hairpins }.
 // The ROUTE is the source of truth: road mesh, terrain carving, props and ride physics read it.
-import { fbm, smooth } from './noise.js?v=108';
+import { fbm, smooth } from './noise.js?v=109';
 export { fbm, smooth };
 
 function circularSmooth(arr, win) {
@@ -182,7 +182,8 @@ export function buildTerrain(Rs, map) {
     normal.set([nx, ny, nz], idx * 3);
     const px = -half + ix * sp, pz = -half + iz * sp, h = height[idx], slope = 1 - ny;
     const n1 = fbm(px / 45, pz / 45, 3, 3), n2 = fbm(px / 90, pz / 90, 3, 5);
-    let snow = smooth(W.snowFrom, W.snowFrom + 90, h + 70 * (n1 - 0.5)) * (1 - smooth(0.28, 0.45, slope));
+    const sl = W.snowLineAt ? W.snowLineAt(px, pz) : W.snowFrom;     // some worlds bring the snow down in places
+    let snow = smooth(sl, sl + 90, h + 70 * (n1 - 0.5)) * (1 - smooth(0.28, 0.45, slope));
     const rs = W.rockSlope || [0.2, 0.38];
     let rock = Math.max(smooth(rs[0], rs[1], slope), smooth(W.rockFrom, W.rockFrom + 140, h + 60 * (n2 - 0.5)));
     rock = Math.min(1, rock) * (1 - snow);

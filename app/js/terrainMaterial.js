@@ -121,12 +121,26 @@ if (sw.z > 0.003) {
   float m1 = tNoise(vTriP.xz / 260.0), m2 = tNoise(vTriP.xz / 90.0 + 17.3);
   rc *= mix(0.8, 1.15, m1 * 0.65 + m2 * 0.35);                         // big light and dark areas
   rc *= mix(vec3(1.05, 1.0, 0.93), vec3(0.94, 0.98, 1.05), tNoise(vTriP.xz / 420.0 + 5.1));   // warmer / cooler stone
+  // cliff detail that holds up at any distance (drawn from position, not the photo, so faces never smear):
+  // rock layers, dark water streaks running down the faces, and lighter ledges where the slope eases off
+  vec3 Nn = normalize(vTriN); float steep = 1.0 - abs(Nn.y);
+  vec2 across = normalize(vec2(-Nn.z, Nn.x) + 1e-4); float u = dot(vTriP.xz, across);
+  float layer = 0.5 + 0.5 * sin(vTriP.y / 7.0 + tNoise(vec2(u / 60.0, vTriP.y / 90.0)) * 6.0 + tNoise(vTriP.xz / 300.0) * 9.0);
+  float streak = tNoise(vec2(u / 7.0, vTriP.y / 90.0)) * 0.6 + tNoise(vec2(u / 2.5, vTriP.y / 30.0)) * 0.4;
+  float crack = smoothstep(0.62, 0.8, tNoise(vec2(u / 3.5, vTriP.y / 3.5)));
+  float cliffK = smoothstep(0.25, 0.6, steep);
+  rc *= mix(1.0, mix(0.72, 1.12, layer), 0.7 * cliffK);
+  rc *= mix(1.0, mix(0.55, 1.15, streak), 0.85 * cliffK);
+  rc *= 1.0 - 0.35 * crack * cliffK;
+  rc *= mix(1.12, 1.0, cliffK);                                         // ledges and gentle rock catch more light
   tcol += rc * tTint2 * sw.z;
 }
 if (sw.w > 0.003) {   // snow: smooth, with only broad soft drifts (fine speckle read as a dotted grid on the slopes)
   vec3 savg = textureLod(tDiff3, vec2(0.5), 12.0).rgb;
   float sp = texture2D(tDiff2, vTriP.xz / 160.0 + 0.61).g / max(textureLod(tDiff2, vec2(0.5), 12.0).g, 0.05);
-  tcol += savg * mix(1.0, clamp(sp, 0.88, 1.08), 0.6) * tTint3 * sw.w;
+  float sNear = 1.0 - smoothstep(25.0, 70.0, length(vViewPosition));                       // real snow texture close up
+  vec3 sc = mix(savg, texture2D(tDiff3, wuv * tScale.w).rgb, sNear);
+  tcol += sc * mix(1.0, clamp(sp, 0.88, 1.08), 0.6) * tTint3 * sw.w;
 }
 diffuseColor.rgb *= tcol;`;
   const roughFrag = /* glsl */`
@@ -166,6 +180,6 @@ normal = normalize(tbn * mapN);`;
       .replace('#include <normal_fragment_maps>', normFrag);
   };
   if (hq) mat.defines = { TERRAIN_HQ: 1 };
-  mat.customProgramCacheKey = () => 'terrain-splat-v20' + (hq ? '-hq' : '');
+  mat.customProgramCacheKey = () => 'terrain-splat-v21' + (hq ? '-hq' : '');
   return { material: mat, uniforms: u };
 }

@@ -4,7 +4,7 @@
 // the tufts within reach are copied into one InstancedMesh, so the GPU draws them all in a single call.
 // The blades fade down into the ground near the edge of the patch, so it never pops in.
 import * as THREE from 'three';
-import { heightAt } from './world.js?v=108';
+import { heightAt } from './world.js?v=109';
 
 const CELL = 8;                                   // m
 
@@ -134,6 +134,7 @@ export function makeGrass({ scene, T, world, tint, density = 1, radius = 80, sha
       if (g < 0.5 || keep > (g - 0.5) * 2.4) continue;              // thinner where the grass texture fades out
       const dr = lerpGrid(T.dist, 1, 0, x, z);
       if (dr < roadClear) continue;
+      if ((world.lakes || []).length && heightAt(T, x, z) < world.lakes[0].y + 0.2) continue;   // nothing under water
       const near = Math.min(1, (dr - roadClear) / 1.5);             // just a touch shorter on the very edge of the road
       const sc = (0.7 + r() * 0.6) * (0.75 + 0.25 * near);
       e.set((r() - 0.5) * 0.25, r() * Math.PI * 2, (r() - 0.5) * 0.25); q.setFromEuler(e);

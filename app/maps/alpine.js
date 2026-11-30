@@ -1,6 +1,6 @@
 // maps/alpine.js — MOUNTAIN MAP: valley start -> hairpin climb up the south face -> balcony road
 // along the contour near the top -> faster hairpin descent -> valley road home.
-import { hash, fbm, ridged, smooth, gauss } from '../js/noise.js?v=108';
+import { hash, fbm, ridged, smooth, gauss } from '../js/noise.js?v=109';
 
 export const ALPINE = (() => {
   const world = {
@@ -44,20 +44,38 @@ export const ALPINE = (() => {
     h += 300 * gauss(x, z, -700, 950, 450) + 280 * gauss(x, z, 720, 1000, 420);
     // walls closing the valley (south) and the sides (west; the east side opens into the Glacier range)
     const east = smooth(1350, 1800, x);
-    h += smooth(-1700, -2050, z + 650 * (fbm(x / 520, 9.1, 3, 51) - 0.5)) * (180 + 420 * massif(x + 3000, z, 500, 9));
+    h += smooth(-1720, -2050, z + 260 * (fbm(x / 520, 9.1, 3, 51) - 0.5)) * (180 + 420 * massif(x + 3000, z, 500, 9));
     h += (1 - east) * smooth(1330, 1780, Math.abs(x) + 1000 * (fbm(z / 520, 4.7 + Math.sign(x), 3, 52) - 0.5)) * (200 + 450 * massif(x, z + 3000, 520, 12));
     if (east > 0) h = h * (1 - east) + glacier(x, z) * east;
+    const west = smooth(-1250, -1600, x);
+    if (west > 0) h = h * (1 - west) + larch(x, z) * west;
+    return h;
+  }
+  // LARCH VALLEY (west): a broad, gentle valley around a lake, ringed by snowy peaks. Larch Gap lets the valley
+  // road through from the Ironpeak valley; a low col closes it at the north end.
+  const LAKE = { x: -2400, z: -300, rx: 330, rz: 640, y: 24 };
+  function larch(x, z) {
+    const dx = (x - LAKE.x) / 620, dz = (z - LAKE.z) / 1100, rr = Math.sqrt(dx * dx + dz * dz);   // 1 = valley edge
+    let h = 30 + 25 * fbm(x / 260, z / 260, 3, 71) + 90 * gauss(x, z, -2050, 650, 260);          // meadows + the low col
+    h += smooth(0.85, 1.6, rr) * (250 + 1100 * massif(x, z, 650, 72));                           // peaks all round
+    const lr = Math.hypot((x - LAKE.x) / LAKE.rx, (z - LAKE.z) / LAKE.rz);                          // lake basin: shore below the water line
+    h = h + (LAKE.y - 6 - 10 * smooth(0.9, 0.2, lr) - h) * smooth(1.25, 0.95, lr);
+    // Larch Gap: a low pass through the ring towards the Ironpeak valley
+    h -= smooth(1, 0, Math.hypot((x + 1450) / 300, (z + 1220) / 260)) * 0.9 * Math.max(0, h - 40);
+    // south road out of the valley: keep the strip along z ~ -1560 low
+    h -= smooth(140, 0, Math.abs(z + 1560)) * smooth(-2700, -2300, x) * 0.9 * Math.max(0, h - 30);
     return h;
   }
   // GLACIER RANGE (east): two valleys running north side by side (A: x~2150, B: x~2850), split by a ridge, both
   // ending in one high cirque that climbs to a snowy pass (~820 m) under big peaks. A canyon cuts across valley A.
-  const GA = 2150, GB = 2850, GORGE_Z = 300;
+  const GA = 2150, GB = 2850, GORGE_Z = 300, SAD_X = 2500, SAD_Z = 1400;
   function glacier(x, z) {
-    const floor = 25 + 255 * smooth(-1300, 1750, z) + 12 * fbm(x / 200, z / 200, 3, 61);
+    const floor = 25 + 160 * Math.max(0, Math.min(1, (z + 1300) / 2700)) + 12 * fbm(x / 200, z / 200, 3, 61);
     const cirque = 640 * smooth(1700, 3000, z);                                   // headwall up to the pass
     const fromAxis = Math.min(Math.abs(x - GA), Math.abs(x - GB)) / 230;
     const sides = Math.min(1.6, fromAxis * fromAxis) * (1 - smooth(1150, 1650, z)) * smooth(-1500, -1000, z); // valley sides (fade out in the cirque and onto the plain in the south)
-    let h = floor + cirque + sides * (260 + 700 * massif(x, z, 600, 21));
+    const saddle = 1 - 0.9 * gauss(x, z, SAD_X, SAD_Z, 230);                     // Snow Saddle: a low gap in the ridge
+    let h = floor + cirque + sides * saddle * (260 + 700 * massif(x, z, 600, 21));
     h += smooth(2950, 3250, z) * (300 + 900 * massif(x, z, 700, 22));              // peaks behind the pass
     h += smooth(3000, 3250, x) * (400 + 800 * massif(x, z, 600, 23));              // outer wall (east)
     h += smooth(-1550, -1850, z) * (150 + 400 * massif(x, z, 500, 24));            // south wall
@@ -138,48 +156,69 @@ export const ALPINE = (() => {
 
   // ---------- GLACIER PASS (second route in this world) ----------
   // Starts on the valley road east of the Ironpeak start, heads east into the Glacier range, up valley A (over the
-  // canyon bridge), hairpins up the cirque into the snow, over the pass, down valley B and home along the south road.
+  // canyon bridge), over the low Snow Saddle into valley B, and home along the south road. Gentle: no hairpins.
   const GLACIER_BRIDGE = { x1: GA, z1: GORGE_Z - 64, x2: GA, z2: GORGE_Z + 64, y1: 0, y2: 0 };
   GLACIER_BRIDGE.y1 = GLACIER_BRIDGE.y2 = (naturalHeight(GA, GORGE_Z - 74) + naturalHeight(GA, GORGE_Z + 74)) / 2 + 1;   // a level deck between the two rims
-  function glacierPolyline() {
+  function glacierPolylineGentle() {
     const V = CLIMB.valleyZ, wig = (x) => 18 * Math.sin(x / 140) + 10 * Math.sin(x / 61 + 1), pts = [];
     for (let x = 300; x <= 1250; x += 25) pts.push([x, V + wig(x)]);                         // valley road (shared with Ironpeak)
     pts.push([1420, -1292], [1600, -1286], [1780, -1266], [1930, -1228], [2040, -1172], [2110, -1100]);
     const ax = (z) => GA + 45 * Math.sin(z / 180) * smooth(40, 140, Math.abs(z - GORGE_Z));    // straight across the canyon
-    for (let z = -1040; z <= 1680; z += 20) pts.push([ax(z), z]);                             // up valley A
-    const xa = ax(1680);
-    const up = ladder({ xL: 1940, xR: 2440, z0: 1700, grade: 0.07, radius: 15 }, false, 840, +1);
-    pts.push([(xa + 2440) / 2, 1692], ...up.pts);
-    const dn = ladder({ xL: 2620, xR: 3020, z0: 1700, grade: 0.08, radius: 15 }, true, 840, -1);
-    const [tx, tz] = up.top, [bx, bz] = dn.top;
-    for (let k = 1; k < 8; k++) { const t = k / 8; pts.push([tx + (bx - tx) * t, tz + (bz - tz) * t + 25 * Math.sin(Math.PI * t)]); }   // over the pass
-    pts.push(...dn.pts.slice().reverse());
-    const bxStart = dn.pts[0][0];
-    for (let z = 1680; z >= -1300; z -= 20) pts.push([GB + (bxStart - GB) * smooth(1400, 1680, z) + 40 * Math.sin(z / 210 + 1), z]);   // down valley B
-    pts.push([GB - 20, -1390], [GB - 90, -1470], [GB - 200, -1530]);
-    for (let x = GB - 300; x >= 450; x -= 25) pts.push([x, -1565 + 14 * Math.sin(x / 170) + 8 * Math.sin(x / 73)]);   // south road home
-    pts.push([330, -1555], [230, -1520], [170, -1460], [175, -1395], [215, -1345], [262, V + wig(262)]);
-    return { pts, hairpins: up.hairpins + dn.hairpins };
+    for (let z = -1040; z <= 1200; z += 20) pts.push([ax(z), z]);                             // up valley A
+    for (let k = 0; k <= 24; k++) { const t = k / 24, a = Math.PI * (1 - t);                  // over Snow Saddle in a wide arc
+      pts.push([(GA + GB) / 2 + Math.cos(a) * (GB - GA) / 2 * 1.02, 1215 + Math.sin(a) * (SAD_Z - 1215)]); }
+    for (let z = 1195; z >= -1300; z -= 20) pts.push([GB + 60 * Math.sin(z / 230 + 1) * smooth(1195, 1000, z), z]);   // down valley B (meadow bends)
+    pts.push(...SOUTH_ROAD());
+    return { pts, hairpins: 0 };
   }
+  // the south road home (Glacier Pass and Larch Lake share it from x = 2650 west to the valley road)
+  const southZ = (x) => -1545 + 70 * Math.sin(x / 330) + 10 * Math.sin(x / 91);
+  const SOUTH_ROAD = (xTo = 450) => {
+    const V = CLIMB.valleyZ, wig = (x) => 18 * Math.sin(x / 140) + 10 * Math.sin(x / 61 + 1), out = [[GB - 20, -1390], [GB - 90, -1470], [GB - 200, southZ(GB - 200)]];
+    for (let x = GB - 225; x >= xTo; x -= 25) out.push([x, southZ(x)]);
+    out.push([330, southZ(330)], [230, -1520], [170, -1460], [175, -1395], [215, -1345], [262, V + wig(262)]);
+    return out;
+  };
+  // ---------- LARCH LAKE LOOP (third route): gentle, through the west valley round the lake ----------
+  function larchPolyline() {
+    const V = CLIMB.valleyZ, wig = (x) => 18 * Math.sin(x / 140) + 10 * Math.sin(x / 61 + 1), pts = [];
+    for (let x = -500; x >= -950; x -= 25) pts.push([x, V + wig(x)]);                      // valley road west (shared with Ironpeak)
+    const C = [[-950, V + wig(-950)], [-1150, -1268], [-1450, -1215], [-1750, -1060], [-1930, -720], [-1990, -250],
+      [-1980, 250], [-2060, 640], [-2400, 820], [-2740, 560], [-2830, 0], [-2800, -620], [-2680, -1150], [-2380, -1470],
+      [-2000, southZ(-2000)], [-1700, southZ(-1700)]];
+    const cr = (p0, p1, p2, p3, t) => { const t2 = t * t, t3 = t2 * t; return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3); };
+    const CC = [[-925, V + wig(-925)], ...C, [-1675, southZ(-1675)]];
+    for (let i = 1; i < CC.length - 2; i++) for (let k = 1; k <= 30; k++) { const t = k / 30;
+      pts.push([cr(CC[i - 1][0], CC[i][0], CC[i + 1][0], CC[i + 2][0], t), cr(CC[i - 1][1], CC[i][1], CC[i + 1][1], CC[i + 2][1], t)]); }
+    for (let x = -1675; x > 450; x += 25) pts.push([x, southZ(x)]);                         // south road east
+    pts.push([330, southZ(330)], [230, -1520], [170, -1460], [175, -1395], [215, -1345], [262, V + wig(262)]);   // (shared with Glacier Pass)
+    for (let x = 250; x > -500; x -= 25) pts.push([x, V + wig(x)]);                        // valley road back to the start (shared)
+    return { pts, hairpins: 0 };
+  }
+  // one world for all three routes: snow comes down to the saddle; the lake has water in it
+  const WORLD_ALL = { ...world, trees: { count: 30000, treeLine: 470, minH: 7, maxH: 16 },
+    snowLineAt: (x, z) => world.snowFrom - (world.snowFrom - 170) * (1 - smooth(260, 620, Math.hypot(x - SAD_X, z - SAD_Z))),
+    lakes: [LAKE] };
   const GLACIER = {
     id: 'glacier',
     name: 'Glacier Pass',
-    blurb: 'Into the high Glacier range: over the canyon bridge, hairpins up into the snow, over the pass and home.',
-    climbs: [
-      { name: 'Glacier Pass', from: 0.0833, to: 0.4837 },      // 9.3 km, ~800 m: up valley A and the cirque to the pass
-      { name: 'Cirque Hairpins', from: 0.2076, to: 0.4837 },   // the hairpins into the snow on their own
-    ],
-    world: { ...world, trees: { count: 30000, treeLine: 470, minH: 7, maxH: 16 } },
+    blurb: 'Into the Glacier range: over the canyon bridge, up the valley to the snowy saddle under the big peaks, and home.',
+    climbs: [{ name: 'Snow Saddle', from: 0.1798, to: 0.4599 }],   // up valley A, over the canyon, to the saddle (~570 ft, 4-7%)
+    world: { ...WORLD_ALL, maxGrade: 0.07 },   // gentle: no steep ramps
     naturalHeight,
-    routePolyline: glacierPolyline,
+    routePolyline: glacierPolylineGentle,
     bridges: [GLACIER_BRIDGE],
     snowBanks: true,
     roadTint: 0x868c96,
-    textures: { road: 'asphalt_02', grass: 'meadow', dirt: 'sparse_grass', rock: 'rocks_ground_04' },
+    textures: { road: 'asphalt_02', grass: 'meadow', dirt: 'sparse_grass', rock: 'rocks_ground_04', snow: 'snow_02' },
     detail: { texture: 'meadow', meters: 0.9, strength: 0.5 },
     tints: { grass: [0.9, 0.95, 0.9], dirt: [0.92, 1.0, 0.9], rock: [0.74, 0.74, 0.77] },
     sky: { color: 0xc4d9e6, fogNear: 220, fogFar: 4600, hdr: 'textures/sky/citrus_orchard_puresky_2k.hdr', exposure: 1.0, sunIntensity: 2.0, sunColor: 0xffe2c0, brightness: 0.42 },
   };
+
+  const LARCH = { ...GLACIER, id: 'larch', name: 'Larch Lake Loop',
+    blurb: 'Gentle and scenic: through Larch Gap and round the lake under snowy peaks, home on the south road.',
+    climbs: [{ name: 'Larch Col', from: 0.1001, to: 0.3452 }], routePolyline: larchPolyline, bridges: [], snowBanks: false, world: { ...WORLD_ALL, maxGrade: 0.06 } };
 
   return {
     id: 'alpine',
@@ -190,12 +229,12 @@ export const ALPINE = (() => {
       { name: 'Ironpeak Summit', from: 0.0773, to: 0.4945 },     // the whole climb: 7.7 km, ~600 m
       { name: 'The Switchbacks', from: 0.0773, to: 0.2253 },       // the lower hairpins on their own
     ],
-    world: { ...world, cells: world.cells, trees: { count: 30000, treeLine: 470, minH: 7, maxH: 16 } },
+    world: WORLD_ALL,
     naturalHeight,
     bridges: [GLACIER_BRIDGE],   // (the other route's bridge: the ground under it is left as a canyon)
     routePolyline: () => routePolyline(),
     roadTint: 0x868c96,   // darker, cooler tarmac
-    textures: { road: 'asphalt_02', grass: 'meadow', dirt: 'sparse_grass', rock: 'rocks_ground_04' },
+    textures: { road: 'asphalt_02', grass: 'meadow', dirt: 'sparse_grass', rock: 'rocks_ground_04', snow: 'snow_02' },
     detail: { texture: 'meadow', meters: 0.9, strength: 0.5 },
     tints: { grass: [0.9, 0.95, 0.9], dirt: [0.92, 1.0, 0.9], rock: [0.74, 0.74, 0.77] },   // rock a touch darker so the faces read as grey stone, not glare
     sky: {
@@ -204,8 +243,8 @@ export const ALPINE = (() => {
       exposure: 1.0, sunIntensity: 2.0, sunColor: 0xffe2c0,
       brightness: 0.42,
     },
-    glacier: GLACIER,
+    glacier: GLACIER, larch: LARCH,
   };
 })();
-export const GLACIER = ALPINE.glacier;
-ALPINE.network = GLACIER.network = () => [ALPINE, GLACIER];   // one landscape, shared roads
+export const GLACIER = ALPINE.glacier, LARCH = ALPINE.larch;
+ALPINE.network = GLACIER.network = LARCH.network = () => [ALPINE, GLACIER, LARCH];   // one landscape, shared roads

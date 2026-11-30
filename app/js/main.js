@@ -1,37 +1,37 @@
 // main.js — the shared ENGINE: start screen, then builds the chosen map (maps/*.js) and runs the ride.
 import * as THREE from 'three';
-import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm, routeIndex } from './world.js?v=108';
-import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=108';
-import { MAPS } from '../maps/index.js?v=108';
-import { buildForest } from './trees.js?v=108';
-import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=108';
-import { makeTerrainMaterial } from './terrainMaterial.js?v=108';
-import { buildWalls } from './walls.js?v=108';
-import { buildFinish, buildKomMarkers } from './finish.js?v=108';
-import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=108';
-import { makePauseMenu } from './pausemenu.js?v=108';
-import { makeRemote } from './remote.js?v=108';
-import { makeNet, NET_MAX } from './net.js?v=108';
-import { layoutHouses } from './housegen.js?v=108';
-import { buildHouses } from './houses.js?v=108';
-import { buildBike } from './bike.js?v=108';
-import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=108';
-import { showHome } from './home.js?v=108';
-import { loadRider } from './rider.js?v=108';
-import { RIDING_STYLES } from './riderpose.js?v=108';
-import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=108';
-import { trainer, setErg, setSim } from './trainer.js?v=108';
-import { initDevices } from './devices.js?v=108';
-import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=108';
-import { mi, mph, ft, ftStr, shortDist } from './units.js?v=108';
-import { getKit, paintById, addMeters } from './kits.js?v=108';
-import { heightScale } from './rider.js?v=108';
-import { ensureAgreed } from './agree.js?v=108';
-import { makeGrass } from './grass.js?v=108';
-import { makeDevRide } from './devride.js?v=108';
-import { makeRocks } from './rocks.js?v=108';
-import { buildBackdrop, backdropTreeSpots } from './backdrop.js?v=108';
-import { makeFx } from './fx.js?v=108';
+import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm, routeIndex } from './world.js?v=109';
+import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=109';
+import { MAPS } from '../maps/index.js?v=109';
+import { buildForest } from './trees.js?v=109';
+import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=109';
+import { makeTerrainMaterial } from './terrainMaterial.js?v=109';
+import { buildWalls } from './walls.js?v=109';
+import { buildFinish, buildKomMarkers } from './finish.js?v=109';
+import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=109';
+import { makePauseMenu } from './pausemenu.js?v=109';
+import { makeRemote } from './remote.js?v=109';
+import { makeNet, NET_MAX } from './net.js?v=109';
+import { layoutHouses } from './housegen.js?v=109';
+import { buildHouses } from './houses.js?v=109';
+import { buildBike } from './bike.js?v=109';
+import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=109';
+import { showHome } from './home.js?v=109';
+import { loadRider } from './rider.js?v=109';
+import { RIDING_STYLES } from './riderpose.js?v=109';
+import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=109';
+import { trainer, setErg, setSim } from './trainer.js?v=109';
+import { initDevices } from './devices.js?v=109';
+import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=109';
+import { mi, mph, ft, ftStr, shortDist } from './units.js?v=109';
+import { getKit, paintById, addMeters } from './kits.js?v=109';
+import { heightScale } from './rider.js?v=109';
+import { ensureAgreed } from './agree.js?v=109';
+import { makeGrass } from './grass.js?v=109';
+import { makeDevRide } from './devride.js?v=109';
+import { makeRocks } from './rocks.js?v=109';
+import { buildBackdrop, backdropTreeSpots } from './backdrop.js?v=109';
+import { makeFx } from './fx.js?v=109';
 
 const $ = (id) => document.getElementById(id);
 const status = (t) => { $('loading').textContent = t; };
@@ -212,7 +212,7 @@ if (MAP.lines !== false) {
         p.position.set(O.x[i], bot + h / 2, O.z[i]); p.rotation.y = Math.atan2(O.fx[i], O.fz[i]); p.castShadow = p.receiveShadow = true; scene.add(p);
       }
     }
-    if (hasSnow) for (const [a, c] of runsOf(O, (i) => O.y[i] > WORLD.snowFrom + 15 && !(O.bridge && O.bridge[i]) && mineToo(i))) {
+    if (hasSnow) for (const [a, c] of runsOf(O, (i) => O.y[i] > (WORLD.snowLineAt ? WORLD.snowLineAt(O.x[i], O.z[i]) : WORLD.snowFrom) + 15 && !(O.bridge && O.bridge[i]) && mineToo(i))) {
       if (c < 20) continue;
       for (const sd of [-1, 1]) {
         const m = new THREE.Mesh(ribbon([[sd * (RH + 0.25), -0.05], [sd * (RH + 0.8), 0.55], [sd * (RH + 1.6), 0.75], [sd * (RH + 2.8), 0.1]].sort((p, q) => p[0] - q[0]), 1, O, a, c), snowMat);
@@ -220,6 +220,14 @@ if (MAP.lines !== false) {
       }
     }
   });
+}
+
+// lakes: a flat sheet of water in the basin (the ground under it is lower)
+for (const L of WORLD.lakes || []) {
+  const g = new THREE.CircleGeometry(1, 96); g.rotateX(-Math.PI / 2);
+  const water = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x2f5e74, roughness: 0.08, metalness: 0.35, envMapIntensity: 1.2 }));
+  water.scale.set(L.rx * 1.12, 1, L.rz * 1.12); water.position.set(L.x, L.y, L.z); water.receiveShadow = true; water.name = 'lake';
+  scene.add(water);
 }
 
 // ---------- terrain chunks (world-space UVs in meters) ----------
@@ -344,6 +352,10 @@ function treeAt(x, z, variant, alt) {
     if (!((f > 0.36 && f < 0.46) || clump > 0.62)) continue;
     placements.push(treeAt(x, z, TREE_KIND.bush(), 0)); n++;
   }
+}
+{ // no trees in the water
+  const wet = (p) => (WORLD.lakes || []).some((L) => Math.hypot((p.x - L.x) / (L.rx + 260), (p.z - L.z) / (L.rz + 260)) < 1);   // open lakeshore meadows, so you can see the water
+  for (let i = placements.length - 1; i >= 0; i--) if (wet(placements[i])) placements.splice(i, 1);
 }
 const forest = buildForest({ scene, placements, aniso: renderer.capabilities.getMaxAnisotropy(), msaa: Q.msaa });
 // real 3D grass near the rider (Medium and High; how much is set when the ride starts, like the trees)

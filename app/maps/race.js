@@ -4,7 +4,7 @@
 //
 // Unlike the other maps, the ELEVATION PROFILE is designed by hand (PROFILE below) and the land is
 // shaped around the road, so every climb is exactly as long and steep as written here.
-import { fbm, smooth } from '../js/noise.js?v=108';
+import { fbm, smooth } from '../js/noise.js?v=109';
 
 export const RACE = (() => {
   // ---- the lap, segment by segment: [length m, climb m, climb name or null] ----
@@ -167,7 +167,7 @@ export const RACE = (() => {
     walls: { wall: 'fort_wall', cap: 'fort_trim', cutMin: 2.2, fillMin: 3 },   // only where the road really cuts in / sits up high
     finish: { barriersBefore: 300, barriersAfter: 120, flammeRouge: true },
     roadTint: 0x868c96,   // a little darker and cooler than the raw photo
-    textures: { road: 'asphalt_01', grass: 'meadow', dirt: 'sparse_grass', rock: 'rocky_terrain_03' },
+    textures: { road: 'asphalt_01', grass: 'meadow', dirt: 'sparse_grass', rock: 'rocky_terrain_03', snow: 'snow_02' },
     // fields: rocky_terrain_02 gives stones, patches and variation; grass_ground adds fine grass up close
     detail: { texture: 'meadow', meters: 0.9, strength: 0.5 },
     sky: {

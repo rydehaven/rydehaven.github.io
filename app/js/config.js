@@ -35,6 +35,10 @@ export const TEXLIB = {
     meters: 2.5,
     files: { diff: 'textures/shared/grass_ground/diff.jpg', nor: 'textures/shared/grass_ground/nor_gl.jpg', arm: 'textures/shared/grass_ground/arm.jpg', rough: null, ao: null },
   },
+  snow_02: { // Poly Haven snow_02 (CC0): wind-packed snow with a few tracks, ~3 m tile
+    meters: 3,
+    files: { diff: 'textures/shared/snow_02/diff.jpg', nor: 'textures/shared/snow_02/nor_gl.jpg', arm: null, rough: 'textures/shared/snow_02/rough.jpg', ao: null },
+  },
   sparse_grass: { // Poly Haven sparse_grass (thin grass over red-brown soil, 2 m tile)
     meters: 2,
     files: { diff: 'textures/shared/sparse_grass/diff.jpg', nor: 'textures/shared/sparse_grass/nor_gl.jpg', arm: 'textures/shared/sparse_grass/arm.jpg', rough: null, ao: null },
