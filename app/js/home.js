@@ -2,24 +2,24 @@
 // One 3D garage view (your rider pedaling on the chosen bike) moves between the Home and Garage pages.
 // Every Start button saves the choice and loads the ride (#courseId in the address).
 import * as THREE from 'three';
-import { buildBike } from './bike.js?v=110';
-import { loadRider } from './rider.js?v=110';
-import { BIKE_OPTIONS } from './bikegen.js?v=110';
-import { raceFieldCount, raceRoom, NET_MAX } from './net.js?v=110';
-import { APP_NAME, getProfile, setProfile, getBikeChoice, setBikeChoice, bikeStats, getRideOptions, setRideOptions, WORKOUTS, workoutPlan, workoutMinutes, zoneColor, flag, COUNTRY_CODES, countryName } from './settings.js?v=110';
-import { raceSchedule, canJoin, JOIN_BEFORE_MIN, RACE_EVERY_MIN } from './races.js?v=110';
-import { HOST_EMAIL } from './races.js?v=110';
-import { isKid } from './agree.js?v=110';
+import { buildBike } from './bike.js?v=111';
+import { loadRider } from './rider.js?v=111';
+import { BIKE_OPTIONS } from './bikegen.js?v=111';
+import { raceFieldCount, raceRoom, NET_MAX } from './net.js?v=111';
+import { APP_NAME, getProfile, setProfile, getBikeChoice, setBikeChoice, bikeStats, getRideOptions, setRideOptions, WORKOUTS, workoutPlan, workoutMinutes, zoneColor, flag, COUNTRY_CODES, countryName } from './settings.js?v=111';
+import { raceSchedule, canJoin, JOIN_BEFORE_MIN, RACE_EVERY_MIN } from './races.js?v=111';
+import { HOST_EMAIL } from './races.js?v=111';
+import { isKid } from './agree.js?v=111';
 const PROG_SPAN_MS = RACE_EVERY_MIN * 60000 - JOIN_BEFORE_MIN * 60000;   // the countdown bar fills between races
-import { getQualityName, setQualityName } from './quality.js?v=110';
-import { startMusic, stopMusic, playSfx, getSound, setSound } from './audio.js?v=110';
-import { WORLDS } from '../maps/index.js?v=110';
-import { buildNetwork } from './world.js?v=110';
-import { KITS, PAINTS, paintById, getKit, setKit, isUnlocked, totalMiles } from './kits.js?v=110';
-import { routeThumb } from './thumbs.js?v=110';
-import { mi, ftStr, lb, kgFromLb, heightStr, cmFromFtIn, ftInFromCm, shortDist, MI } from './units.js?v=110';
-import { buildFactor, heightScale } from './rider.js?v=110';
-import { climbId, climbStats, efforts, paceTime, fmtClock, PACE_WKG } from './settings.js?v=110';
+import { getQualityName, setQualityName } from './quality.js?v=111';
+import { startMusic, stopMusic, playSfx, getSound, setSound } from './audio.js?v=111';
+import { WORLDS } from '../maps/index.js?v=111';
+import { buildNetwork } from './world.js?v=111';
+import { KITS, PAINTS, paintById, getKit, setKit, isUnlocked, totalMiles } from './kits.js?v=111';
+import { routeThumb } from './thumbs.js?v=111';
+import { mi, ftStr, lb, kgFromLb, heightStr, cmFromFtIn, ftInFromCm, shortDist, MI } from './units.js?v=111';
+import { buildFactor, heightScale } from './rider.js?v=111';
+import { climbId, climbStats, efforts, paceTime, fmtClock, PACE_WKG } from './settings.js?v=111';
 
 const byId = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

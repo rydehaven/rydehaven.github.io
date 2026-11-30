@@ -1,7 +1,7 @@
 // world.js — map-independent world generation (no Three.js). A MAP object (see maps/) supplies:
 //   world settings, naturalHeight(x, z) and routePolyline() -> { pts: [[x, z], ...], hairpins }.
 // The ROUTE is the source of truth: road mesh, terrain carving, props and ride physics read it.
-import { fbm, smooth } from './noise.js?v=110';
+import { fbm, smooth, ridged } from './noise.js?v=111';
 export { fbm, smooth };
 
 function circularSmooth(arr, win) {
@@ -224,7 +224,7 @@ export function buildNetwork(routes) {
   let c = carvedCache.get(key);
   if (!c) {
     const raw = first(), nat = routes[0].naturalHeight, W = routes[0].world;
-    const carve = makeCarve(raw, W.size, nat);
+    const carve = makeCarve(raw, W.size, nat, W.rugged);
     const maps = routes.map((m) => ({ ...m, naturalHeight: carve }));
     const out = []; for (const m of maps) out.push(buildRoute(m, out.slice()));
     c = { out, carve }; carvedCache.set(key, c);
@@ -237,9 +237,15 @@ export function carvedHeight(map) {        // the shaped ground for a map that i
   buildNetwork(net); return carvedCache.get(net[0]).carve;
 }
 // cones of allowed height around every road sample, rasterised on a 10 m grid: up = 0.5 m per m, down = 0.4 m per m
-function makeCarve(routes, size, nat) {
+function makeCarve(routes, size, nat, rugged) {
   const G = 10, N = Math.ceil(size / G) + 1, half = size / 2, UP = 0.45, DN = 0.4, R0 = 16, RMAX = 760, RDN = 320;
-  const U = new Float32Array(N * N).fill(1e9), L = new Float32Array(N * N).fill(-1e9);
+  const U = new Float32Array(N * N).fill(1e9), L = new Float32Array(N * N).fill(-1e9), D = new Float32Array(N * N).fill(RMAX);
+  if (rugged) for (const R of routes) for (let i = 0; i < R.n; i += 6) {   // distance to the nearest road (any route)
+    const x = R.x[i], z = R.z[i];
+    const i0 = Math.max(0, Math.floor((x - RMAX + half) / G)), i1 = Math.min(N - 1, Math.ceil((x + RMAX + half) / G));
+    const j0 = Math.max(0, Math.floor((z - RMAX + half) / G)), j1 = Math.min(N - 1, Math.ceil((z + RMAX + half) / G));
+    for (let j = j0; j <= j1; j++) for (let k = i0; k <= i1; k++) { const d = Math.hypot(-half + k * G - x, -half + j * G - z), o = j * N + k; if (d < D[o]) D[o] = d; }
+  }
   for (const R of routes.slice(1)) {      // the first (original) route keeps its ground exactly; the newer ones shape theirs
    const nearBridge = new Uint8Array(R.n), pad = Math.round(170 / R.ds);   // the canyon under (and beside) a bridge stays
    if (R.bridge) for (let i = 0; i < R.n; i++) if (R.bridge[i]) for (let k = -pad; k <= pad; k++) nearBridge[(i + k + R.n) % R.n] = 1;
@@ -262,10 +268,23 @@ function makeCarve(routes, size, nat) {
     const tx = Math.min(1, Math.max(0, fx - k)), tz = Math.min(1, Math.max(0, fz - j)), o = j * N + k;
     return (A[o] * (1 - tx) + A[o + 1] * tx) * (1 - tz) + (A[o + N] * (1 - tx) + A[o + N + 1] * tx) * tz;
   };
+  // rugged worlds: away from the roads the mountains get rock layers (ledges and steps), jagged crests and gullies,
+  // so they read as real Alpine faces. Ledges catch snow up high and grass lower down.
+  const rug = (x, z, h) => {
+    const far = smooth(80, 260, at(D, x, z)), up = smooth(rugged.base, rugged.base + 200, h);
+    const k = far * up; if (k <= 0) return h;
+    const tilt = 35 * fbm(x / 700, z / 700, 2, 91) + 0.04 * x - 0.03 * z;        // layers dip gently across the range
+    const step = rugged.step, f = (h + tilt) / step, fl = Math.floor(f), fr = f - fl;
+    const terr = (fl + smooth(0.45, 1.0, fr)) * step - tilt;                      // flat ledge, then a steep step
+    let out = h + (terr - h) * 0.9 * k;
+    out += k * (rugged.jag * (ridged(x / 240, z / 240, 4, 93) - 0.45) + 0.45 * rugged.jag * (fbm(x / 70, z / 70, 3, 94) - 0.5));
+    return out;
+  };
   return (x, z) => {
     let h = nat(x, z);
     const u = at(U, x, z); if (u < 5e8 && h > u) h = u;
     const l = at(L, x, z); if (l > -5e8 && h < l) h = l;
+    if (rugged) h = rug(x, z, h);           // after shaping, so the slopes above the roads get rock layers too
     return h;
   };
 }

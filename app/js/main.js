@@ -1,37 +1,37 @@
 // main.js — the shared ENGINE: start screen, then builds the chosen map (maps/*.js) and runs the ride.
 import * as THREE from 'three';
-import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm, routeIndex } from './world.js?v=110';
-import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=110';
-import { MAPS } from '../maps/index.js?v=110';
-import { buildForest } from './trees.js?v=110';
-import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=110';
-import { makeTerrainMaterial } from './terrainMaterial.js?v=110';
-import { buildWalls } from './walls.js?v=110';
-import { buildFinish, buildKomMarkers } from './finish.js?v=110';
-import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=110';
-import { makePauseMenu } from './pausemenu.js?v=110';
-import { makeRemote } from './remote.js?v=110';
-import { makeNet, NET_MAX } from './net.js?v=110';
-import { layoutHouses } from './housegen.js?v=110';
-import { buildHouses } from './houses.js?v=110';
-import { buildBike } from './bike.js?v=110';
-import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=110';
-import { showHome } from './home.js?v=110';
-import { loadRider } from './rider.js?v=110';
-import { RIDING_STYLES } from './riderpose.js?v=110';
-import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=110';
-import { trainer, setErg, setSim } from './trainer.js?v=110';
-import { initDevices } from './devices.js?v=110';
-import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=110';
-import { mi, mph, ft, ftStr, shortDist } from './units.js?v=110';
-import { getKit, paintById, addMeters } from './kits.js?v=110';
-import { heightScale } from './rider.js?v=110';
-import { ensureAgreed } from './agree.js?v=110';
-import { makeGrass } from './grass.js?v=110';
-import { makeDevRide } from './devride.js?v=110';
-import { makeRocks } from './rocks.js?v=110';
-import { buildBackdrop, backdropTreeSpots } from './backdrop.js?v=110';
-import { makeFx } from './fx.js?v=110';
+import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm, routeIndex } from './world.js?v=111';
+import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=111';
+import { MAPS } from '../maps/index.js?v=111';
+import { buildForest } from './trees.js?v=111';
+import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=111';
+import { makeTerrainMaterial } from './terrainMaterial.js?v=111';
+import { buildWalls } from './walls.js?v=111';
+import { buildFinish, buildKomMarkers } from './finish.js?v=111';
+import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=111';
+import { makePauseMenu } from './pausemenu.js?v=111';
+import { makeRemote } from './remote.js?v=111';
+import { makeNet, NET_MAX } from './net.js?v=111';
+import { layoutHouses } from './housegen.js?v=111';
+import { buildHouses } from './houses.js?v=111';
+import { buildBike } from './bike.js?v=111';
+import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=111';
+import { showHome } from './home.js?v=111';
+import { loadRider } from './rider.js?v=111';
+import { RIDING_STYLES } from './riderpose.js?v=111';
+import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=111';
+import { trainer, setErg, setSim } from './trainer.js?v=111';
+import { initDevices } from './devices.js?v=111';
+import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=111';
+import { mi, mph, ft, ftStr, shortDist } from './units.js?v=111';
+import { getKit, paintById, addMeters } from './kits.js?v=111';
+import { heightScale } from './rider.js?v=111';
+import { ensureAgreed } from './agree.js?v=111';
+import { makeGrass } from './grass.js?v=111';
+import { makeDevRide } from './devride.js?v=111';
+import { makeRocks } from './rocks.js?v=111';
+import { buildBackdrop, backdropTreeSpots } from './backdrop.js?v=111';
+import { makeFx } from './fx.js?v=111';
 
 const $ = (id) => document.getElementById(id);
 const status = (t) => { $('loading').textContent = t; };
@@ -213,19 +213,24 @@ if (MAP.lines !== false) {
     const mineToo = (i) => oi === 0 || mine(O.x[i], O.z[i], 1.5) < 0;      // other roads: only where they're not on this road
     if (O.bridge) for (const [a, c] of runsOf(O, (i) => O.bridge[i] && mineToo(i))) {
       const W2 = RH + 0.7, s0 = Math.max(0, a - 3), cnt = c + 6;
+      const boxUV = (g, sx, sy, sz) => { const uv = g.attributes.uv, nr = g.attributes.normal;
+        for (let q = 0; q < uv.count; q++) { const ax = Math.abs(nr.getX(q)), ay = Math.abs(nr.getY(q));
+          const w = ax > 0.5 ? sz : sx, h = ay > 0.5 ? sz : sy; uv.setXY(q, uv.getX(q) * w, uv.getY(q) * h); } return g; };
+      const block = (i, w, h, l, yTop, mat) => { const g = boxUV(new THREE.BoxGeometry(w, h, l), w, h, l), m = new THREE.Mesh(g, mat);
+        m.position.set(O.x[i], yTop - h / 2, O.z[i]); m.rotation.y = Math.atan2(O.fx[i], O.fz[i]); m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
       scene.add(new THREE.Mesh(ribbon([[-W2, 0.05], [-W2, -1.4], [W2, -1.4], [W2, 0.05]], 1, O, s0, cnt), stone));       // deck
-      for (const sd of [-1, 1]) {   // parapets: stone walls with a dressed coping on top
-        const o2 = sd * W2, i2 = sd * (W2 - 0.4);
-        scene.add(new THREE.Mesh(ribbon([[o2, -1.4], [o2, 0.95]], 1, O, s0, cnt), stone), new THREE.Mesh(ribbon([[i2, 0.95], [i2, 0.05]], 1, O, s0, cnt), stone));
-        scene.add(new THREE.Mesh(ribbon([[o2 + sd * 0.06, 0.95], [o2 + sd * 0.06, 1.12], [i2 - sd * 0.06, 1.12], [i2 - sd * 0.06, 0.95]], 1, O, s0, cnt), trim));
+      for (const sd of [-1, 1]) {   // walls: thick stone parapets (0.6 m) with a wide dressed coping on top
+        const o2 = sd * (W2 + 0.25), i2 = sd * (W2 - 0.35);
+        scene.add(new THREE.Mesh(ribbon([[o2, -1.4], [o2, 1.0]], 1, O, s0, cnt), stone), new THREE.Mesh(ribbon([[i2, 1.0], [i2, 0.05]], 1, O, s0, cnt), stone));
+        scene.add(new THREE.Mesh(ribbon([[o2 + sd * 0.1, 1.0], [o2 + sd * 0.1, 1.2], [i2 - sd * 0.1, 1.2], [i2 - sd * 0.1, 1.0]], 1, O, s0, cnt), trim));
+      }
+      for (const e of [s0, (s0 + cnt - 1) % O.n]) for (const sd of [-1, 1]) {   // the walls start and end in solid stone posts
+        const p = block(e, 1.0, 2.2, 1.2, O.y[e] + 1.45, trim);
+        p.position.x += -O.fz[e] * sd * (W2 - 0.05); p.position.z += O.fx[e] * sd * (W2 - 0.05);
       }
       for (const f of [0.33, 0.67]) {                                                                                     // piers
         const i = a + Math.round(c * f), top = O.y[i] - 1.4, bot = heightAt(T, O.x[i], O.z[i]) - 2, h = Math.max(1, top - bot);
-        const pm = stone;
-        const bg = new THREE.BoxGeometry(2 * W2 - 0.6, h, 3.2), uvA = bg.attributes.uv;
-        for (let q = 0; q < uvA.count; q++) uvA.setXY(q, uvA.getX(q) * (2 * W2) / 3 * 3, uvA.getY(q) * h / 3 * 3);   // ~3 m stones, not stretched
-        const p = new THREE.Mesh(bg, pm);
-        p.position.set(O.x[i], bot + h / 2, O.z[i]); p.rotation.y = Math.atan2(O.fx[i], O.fz[i]); p.castShadow = p.receiveShadow = true; scene.add(p);
+        block(i, 2 * W2 - 0.6, h, 3.2, top, stone);
       }
     }
     if (hasSnow) for (const [a, c] of runsOf(O, (i) => O.y[i] > (WORLD.snowLineAt ? WORLD.snowLineAt(O.x[i], O.z[i]) : WORLD.snowFrom) + 15 && !(O.bridge && O.bridge[i]) && mineToo(i))) {

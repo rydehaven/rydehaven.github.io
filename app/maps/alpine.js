@@ -1,6 +1,6 @@
 // maps/alpine.js — MOUNTAIN MAP: valley start -> hairpin climb up the south face -> balcony road
 // along the contour near the top -> faster hairpin descent -> valley road home.
-import { hash, fbm, ridged, smooth, gauss } from '../js/noise.js?v=110';
+import { hash, fbm, ridged, smooth, gauss } from '../js/noise.js?v=111';
 
 export const ALPINE = (() => {
   const world = {
@@ -13,7 +13,8 @@ export const ALPINE = (() => {
     corridor: 34,      // distance over which terrain blends back to natural (m)
     maxGrade: 0.12,    // steepest grade allowed anywhere on the route
     rockFrom: 520,     // bare rock starts here (m)
-    snowFrom: 690,     // snow starts here (m)
+    snowFrom: 600,     // snow starts here (m)
+    rugged: { base: 110, step: 34, jag: 150 },   // layered, jagged faces away from the roads (js/world.js makeCarve)
     dirtPatches: 0.15, // few gravel patches out on the slopes (they showed a fine repeat from a distance)
   };
 
