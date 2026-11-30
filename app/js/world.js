@@ -1,7 +1,7 @@
 // world.js — map-independent world generation (no Three.js). A MAP object (see maps/) supplies:
 //   world settings, naturalHeight(x, z) and routePolyline() -> { pts: [[x, z], ...], hairpins }.
 // The ROUTE is the source of truth: road mesh, terrain carving, props and ride physics read it.
-import { fbm, smooth } from './noise.js?v=109';
+import { fbm, smooth } from './noise.js?v=110';
 export { fbm, smooth };
 
 function circularSmooth(arr, win) {
@@ -147,6 +147,7 @@ export function buildTerrain(Rs, map) {
       // stacked hairpin legs at different heights stays continuous (no steps).
       let best = 1e9, wsum = 0, ysum = 0;
       const cx = Math.floor(px / CELL), cz = Math.floor(pz / CELL);
+      let lowRoad = 1e9;
       for (let ox = -1; ox <= 1; ox++) for (let oz = -1; oz <= 1; oz++) {
         const list = grid.get(key(cx + ox, cz + oz));
         if (!list) continue;
@@ -163,12 +164,14 @@ export function buildTerrain(Rs, map) {
           const w = 1 / (Math.max(d - inner, 0) + 0.3) ** 4;
           wsum += w; ysum += w * ry;
           if (d < best) best = d;
+          if (d < W.roadHalf + sp * 1.1 && ry < lowRoad) lowRoad = ry;   // ground under/beside the tarmac never pokes through it
         }
       }
       dist[idx] = best;
       if (wsum > 0) {
         const cover = 1 - smooth(inner, W.corridor, best);
         height[idx] = nat + (ysum / wsum - nat) * cover;
+        if (lowRoad < 1e8 && height[idx] > lowRoad - 0.1) height[idx] = lowRoad - 0.1;
       } else height[idx] = nat;
     }
   }
@@ -210,10 +213,61 @@ export function gridIndex(T, x, z) {
 }
 
 // Every route of a world, built in order: later routes take the heights of earlier ones where they share road.
+// Worlds with several routes (map.network) then have their ground shaped to the roads: near a road the land can
+// rise or fall away from it only at a natural-looking slope, so no road runs on a long embankment or in a slot
+// cut into a cliff. The routes are then built again on that ground.
+const carvedCache = new WeakMap();
 export function buildNetwork(routes) {
-  const out = [];
-  for (const m of routes) out.push(buildRoute(m, out.slice()));
-  return out;
+  const first = () => { const out = []; for (const m of routes) out.push(buildRoute(m, out.slice())); return out; };
+  if (routes.length < 2) return first();
+  const key = routes[0];
+  let c = carvedCache.get(key);
+  if (!c) {
+    const raw = first(), nat = routes[0].naturalHeight, W = routes[0].world;
+    const carve = makeCarve(raw, W.size, nat);
+    const maps = routes.map((m) => ({ ...m, naturalHeight: carve }));
+    const out = []; for (const m of maps) out.push(buildRoute(m, out.slice()));
+    c = { out, carve }; carvedCache.set(key, c);
+  }
+  return c.out;
+}
+export function carvedHeight(map) {        // the shaped ground for a map that is part of a network (or its own)
+  const net = map.network ? map.network() : [map];
+  if (net.length < 2) return map.naturalHeight;
+  buildNetwork(net); return carvedCache.get(net[0]).carve;
+}
+// cones of allowed height around every road sample, rasterised on a 10 m grid: up = 0.5 m per m, down = 0.4 m per m
+function makeCarve(routes, size, nat) {
+  const G = 10, N = Math.ceil(size / G) + 1, half = size / 2, UP = 0.45, DN = 0.4, R0 = 16, RMAX = 760, RDN = 320;
+  const U = new Float32Array(N * N).fill(1e9), L = new Float32Array(N * N).fill(-1e9);
+  for (const R of routes.slice(1)) {      // the first (original) route keeps its ground exactly; the newer ones shape theirs
+   const nearBridge = new Uint8Array(R.n), pad = Math.round(170 / R.ds);   // the canyon under (and beside) a bridge stays
+   if (R.bridge) for (let i = 0; i < R.n; i++) if (R.bridge[i]) for (let k = -pad; k <= pad; k++) nearBridge[(i + k + R.n) % R.n] = 1;
+   for (let i = 0; i < R.n; i += 6) {
+    if (nearBridge[i]) continue;
+    const x = R.x[i], z = R.z[i], y = R.y[i] - 0.3;
+    const i0 = Math.max(0, Math.floor((x - RMAX + half) / G)), i1 = Math.min(N - 1, Math.ceil((x + RMAX + half) / G));
+    const j0 = Math.max(0, Math.floor((z - RMAX + half) / G)), j1 = Math.min(N - 1, Math.ceil((z + RMAX + half) / G));
+    for (let j = j0; j <= j1; j++) for (let k = i0; k <= i1; k++) {
+      const d = Math.hypot(-half + k * G - x, -half + j * G - z); if (d > RMAX) continue;
+      const e = Math.max(0, d - R0), o = j * N + k;
+      const u = y + UP * e + 0.0016 * e * e;                       // slopes steepen gradually away from the road: no wall where it ends
+      if (u < U[o]) U[o] = u;
+      if (d < RDN) { const l = y - DN * e; if (l > L[o]) L[o] = l; }
+    }
+   }
+  }
+  const at = (A, x, z) => {
+    const fx = (x + half) / G, fz = (z + half) / G, k = Math.max(0, Math.min(N - 2, Math.floor(fx))), j = Math.max(0, Math.min(N - 2, Math.floor(fz)));
+    const tx = Math.min(1, Math.max(0, fx - k)), tz = Math.min(1, Math.max(0, fz - j)), o = j * N + k;
+    return (A[o] * (1 - tx) + A[o + 1] * tx) * (1 - tz) + (A[o + N] * (1 - tx) + A[o + N + 1] * tx) * tz;
+  };
+  return (x, z) => {
+    let h = nat(x, z);
+    const u = at(U, x, z); if (u < 5e8 && h > u) h = u;
+    const l = at(L, x, z); if (l > -5e8 && h < l) h = l;
+    return h;
+  };
 }
 // The world for one route: its own road, the other roads of its world (if it shares a landscape with them), and the
 // ground carved for all of them. map.network = the list of routes that share this landscape (first one first).
@@ -221,6 +275,6 @@ export function buildWorld(map) {
   const net = map.network ? map.network() : [map];
   const all = buildNetwork(net), me = net.indexOf(map);
   const route = all[me < 0 ? 0 : me], others = all.filter((r, i) => i !== me);
-  const terrain = buildTerrain(all, map);
+  const terrain = buildTerrain(all, { ...map, naturalHeight: carvedHeight(map) });
   return { route, terrain, others };
 }

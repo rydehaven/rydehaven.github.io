@@ -1,6 +1,6 @@
 // maps/alpine.js — MOUNTAIN MAP: valley start -> hairpin climb up the south face -> balcony road
 // along the contour near the top -> faster hairpin descent -> valley road home.
-import { hash, fbm, ridged, smooth, gauss } from '../js/noise.js?v=109';
+import { hash, fbm, ridged, smooth, gauss } from '../js/noise.js?v=110';
 
 export const ALPINE = (() => {
   const world = {
@@ -49,15 +49,30 @@ export const ALPINE = (() => {
     if (east > 0) h = h * (1 - east) + glacier(x, z) * east;
     const west = smooth(-1250, -1600, x);
     if (west > 0) h = h * (1 - west) + larch(x, z) * west;
+    // low roads between the valleys: the mountains step back from them, so the road runs along open ground
+    // instead of cutting through a mountain (floor level, rising gently away from the road)
+    let open = 1;
+    for (const [ax, az, bx, bz] of OPENINGS) {
+      const vx = bx - ax, vz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz)));
+      open = Math.min(open, smooth(90, 480, Math.hypot(x - ax - vx * t, z - az - vz * t)));
+    }
+    if (open < 1) { const floor = 28 + 14 * fbm(x / 220, z / 220, 3, 81); h = floor + (h - floor) * open; }
     return h;
   }
+  const OPENINGS = [
+    [-900, -1290, -1500, -1220], [-1500, -1220, -1850, -1000],          // Larch Gap
+    [-1300, -1560, -2300, -1480], [-2300, -1480, -2650, -1180],         // Larch south road
+    [1250, -1290, 1900, -1240], [1900, -1240, 2150, -1000],            // Glacier: valley road into valley A
+    [2850, -1000, 2750, -1480], [2750, -1480, 1300, -1560],             // Glacier: out of valley B, south road home
+    [1300, -1560, 200, -1520],
+  ];
   // LARCH VALLEY (west): a broad, gentle valley around a lake, ringed by snowy peaks. Larch Gap lets the valley
   // road through from the Ironpeak valley; a low col closes it at the north end.
-  const LAKE = { x: -2400, z: -300, rx: 330, rz: 640, y: 24 };
+  const LAKE = { x: -2380, z: -320, rx: 330, rz: 640, y: 24 };
   function larch(x, z) {
-    const dx = (x - LAKE.x) / 620, dz = (z - LAKE.z) / 1100, rr = Math.sqrt(dx * dx + dz * dz);   // 1 = valley edge
-    let h = 30 + 25 * fbm(x / 260, z / 260, 3, 71) + 90 * gauss(x, z, -2050, 650, 260);          // meadows + the low col
-    h += smooth(0.85, 1.6, rr) * (250 + 1100 * massif(x, z, 650, 72));                           // peaks all round
+    const dx = (x - LAKE.x) / 760, dz = (z - LAKE.z) / 1300, rr = Math.sqrt(dx * dx + dz * dz);   // 1 = valley edge
+    let h = 30 + 25 * fbm(x / 260, z / 260, 3, 71) + 55 * gauss(x, z, -2100, 650, 320);          // meadows + the low col
+    h += smooth(0.8, 1.9, rr) * (220 + 800 * massif(x, z, 650, 72));                             // peaks all round (sloping up, not walls)
     const lr = Math.hypot((x - LAKE.x) / LAKE.rx, (z - LAKE.z) / LAKE.rz);                          // lake basin: shore below the water line
     h = h + (LAKE.y - 6 - 10 * smooth(0.9, 0.2, lr) - h) * smooth(1.25, 0.95, lr);
     // Larch Gap: a low pass through the ring towards the Ironpeak valley
@@ -72,9 +87,9 @@ export const ALPINE = (() => {
   function glacier(x, z) {
     const floor = 25 + 160 * Math.max(0, Math.min(1, (z + 1300) / 2700)) + 12 * fbm(x / 200, z / 200, 3, 61);
     const cirque = 640 * smooth(1700, 3000, z);                                   // headwall up to the pass
-    const fromAxis = Math.min(Math.abs(x - GA), Math.abs(x - GB)) / 230;
-    const sides = Math.min(1.6, fromAxis * fromAxis) * (1 - smooth(1150, 1650, z)) * smooth(-1500, -1000, z); // valley sides (fade out in the cirque and onto the plain in the south)
-    const saddle = 1 - 0.9 * gauss(x, z, SAD_X, SAD_Z, 230);                     // Snow Saddle: a low gap in the ridge
+    const fromAxis = Math.min(Math.abs(x - GA), Math.abs(x - GB)) / 400;
+    const sides = Math.min(1.3, fromAxis * fromAxis) * (1 - smooth(1150, 1650, z)) * smooth(-1450, -900, z); // valley sides (fade out in the cirque and onto the plain in the south)
+    const saddle = 1 - 0.92 * Math.exp(-(((x - SAD_X) / 420) ** 2) - (((z - 1300) / 260) ** 2));   // Snow Saddle: a broad low gap in the ridge
     let h = floor + cirque + sides * saddle * (260 + 700 * massif(x, z, 600, 21));
     h += smooth(2950, 3250, z) * (300 + 900 * massif(x, z, 700, 22));              // peaks behind the pass
     h += smooth(3000, 3250, x) * (400 + 800 * massif(x, z, 600, 23));              // outer wall (east)
@@ -203,7 +218,7 @@ export const ALPINE = (() => {
     id: 'glacier',
     name: 'Glacier Pass',
     blurb: 'Into the Glacier range: over the canyon bridge, up the valley to the snowy saddle under the big peaks, and home.',
-    climbs: [{ name: 'Snow Saddle', from: 0.1798, to: 0.4599 }],   // up valley A, over the canyon, to the saddle (~570 ft, 4-7%)
+    climbs: [{ name: 'Snow Saddle', from: 0.1798, to: 0.4451 }],   // up valley A, over the canyon, to the saddle (~570 ft, 4-7%)
     world: { ...WORLD_ALL, maxGrade: 0.07 },   // gentle: no steep ramps
     naturalHeight,
     routePolyline: glacierPolylineGentle,
@@ -218,7 +233,7 @@ export const ALPINE = (() => {
 
   const LARCH = { ...GLACIER, id: 'larch', name: 'Larch Lake Loop',
     blurb: 'Gentle and scenic: through Larch Gap and round the lake under snowy peaks, home on the south road.',
-    climbs: [{ name: 'Larch Col', from: 0.1001, to: 0.3452 }], routePolyline: larchPolyline, bridges: [], snowBanks: false, world: { ...WORLD_ALL, maxGrade: 0.06 } };
+    climbs: [{ name: 'Larch Col', from: 0.1088, to: 0.3268 }], routePolyline: larchPolyline, bridges: [], snowBanks: false, world: { ...WORLD_ALL, maxGrade: 0.06 } };
 
   return {
     id: 'alpine',
