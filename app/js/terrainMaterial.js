@@ -133,6 +133,7 @@ if (sw.z > 0.003) {
   rc *= mix(1.0, mix(0.55, 1.15, streak), 0.85 * cliffK);
   rc *= 1.0 - 0.35 * crack * cliffK;
   rc *= mix(1.12, 1.0, cliffK);                                         // ledges and gentle rock catch more light
+  rc = mix(vec3(dot(rc, vec3(0.299, 0.587, 0.114))), rc, 0.15);        // grey stone: take most of the brown out of the rock photo
   tcol += rc * tTint2 * sw.z;
 }
 if (sw.w > 0.003) {   // snow: smooth, with only broad soft drifts (fine speckle read as a dotted grid on the slopes)
@@ -180,6 +181,6 @@ normal = normalize(tbn * mapN);`;
       .replace('#include <normal_fragment_maps>', normFrag);
   };
   if (hq) mat.defines = { TERRAIN_HQ: 1 };
-  mat.customProgramCacheKey = () => 'terrain-splat-v21' + (hq ? '-hq' : '');
+  mat.customProgramCacheKey = () => 'terrain-splat-v22' + (hq ? '-hq' : '');
   return { material: mat, uniforms: u };
 }

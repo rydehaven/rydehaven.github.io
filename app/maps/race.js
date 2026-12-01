@@ -4,7 +4,7 @@
 //
 // Unlike the other maps, the ELEVATION PROFILE is designed by hand (PROFILE below) and the land is
 // shaped around the road, so every climb is exactly as long and steep as written here.
-import { fbm, smooth } from '../js/noise.js?v=111';
+import { fbm, smooth } from '../js/noise.js?v=112';
 
 export const RACE = (() => {
   // ---- the lap, segment by segment: [length m, climb m, climb name or null] ----
@@ -148,7 +148,7 @@ export const RACE = (() => {
       rockSlope: [0.42, 0.6], // rock only on really steep ground, so the hills stay green
     },
     // color grade per terrain layer: pushes the dry Poly Haven grass toward summer green
-    tints: { grass: [0.9, 0.95, 0.9], dirt: [0.9, 1.0, 0.9], rock: [0.68, 0.78, 1.0] },   // rock: cool grey stone on the mountains
+    tints: { grass: [0.9, 0.95, 0.9], dirt: [0.9, 1.0, 0.9], rock: [0.86, 0.9, 1.0] },   // rock: cool grey stone on the mountains
     naturalHeight,
     routePolyline: () => ({ pts: PTS, hairpins: 0 }),
     elevation: (frac) => profileY(frac * T),   // designed profile (frac = 0..1 around the lap)
