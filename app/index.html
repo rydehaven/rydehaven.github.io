@@ -320,6 +320,15 @@ body.no3d .stage canvas,body.no3d .h-hint{display:none}
 /* worlds + KOMs */
 .worlds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:20px;align-items:stretch}
 .world{display:flex;flex-direction:column;min-width:0}
+.wpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px}
+.wcard{all:unset;cursor:pointer;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:rgba(255,255,255,.04);border:1px solid var(--line);transition:transform .15s,border-color .15s}
+.wcard:hover,.wcard:focus-visible{transform:translateY(-3px);border-color:var(--acc)}
+.wc-img{aspect-ratio:2/1;background-size:cover;background-position:center}
+.wc-text{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px}
+.wc-text h2{font:700 28px/1 'Rajdhani','Barlow Condensed',sans-serif;margin:0}
+.wc-text p{margin:0;color:var(--dim);font-size:14px;line-height:1.4}
+.wc-meta{font:700 12px 'Space Grotesk',Barlow,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+.wback{all:unset;cursor:pointer;grid-column:1 / -1;justify-self:start;font:700 14px 'Space Grotesk',Barlow,sans-serif;letter-spacing:.08em;color:var(--acc);padding:6px 0}
 .w-routes{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px}
 .w-routes .ccard{min-width:0}
 .w-routes .ccard{height:100%}
@@ -1039,7 +1048,7 @@ body.pm-open #pairPrompt,body.pm-open #chatToasts{display:none}
   setTimeout(() => { if (document.getElementById('loading') && box.textContent === 'Loading…') fail('The 3D engine didn’t load. Quit EnduroKraft and open it again; if it keeps happening, reinstall it.'); }, 20000);
 }
 </script>
-<script type="module" src="js/main.js?v=112"></script>
+<script type="module" src="js/main.js?v=113"></script>
 <div id="finishBanner" class="glass" hidden><b></b><span></span></div>
 <div id="pairPrompt" class="panel" hidden><small>No trainer connected</small><b>Pair your smart trainer to ride</b><p id="pairMsg"></p><button class="startBtn" data-devices>Pair trainer</button></div>
 <div id="qualHint" class="glass" hidden>Your computer is struggling at this quality. <button>Switch to Low</button></div>

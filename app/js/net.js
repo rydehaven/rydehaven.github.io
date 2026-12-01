@@ -6,10 +6,10 @@
 // only distance and speed go out, and your result's W/kg.
 // Between updates other riders are moved on at their last speed and eased onto each new position, so they glide.
 import * as THREE from 'three';
-import { KITS, PAINTS } from './kits.js?v=112';
-import { heightScale } from './rider.js?v=112';
-import { RIDING_STYLES } from './riderpose.js?v=112';
-import { isKid } from './agree.js?v=112';
+import { KITS, PAINTS } from './kits.js?v=113';
+import { heightScale } from './rider.js?v=113';
+import { RIDING_STYLES } from './riderpose.js?v=113';
+import { isKid } from './agree.js?v=113';
 
 // where the ride server lives (set once it's online). Empty: online riding is off and everyone rides alone.
 export const NET_SERVER = 'https://endurokraft-rides.endurokraft-contact.workers.dev';

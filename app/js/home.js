@@ -2,24 +2,24 @@
 // One 3D garage view (your rider pedaling on the chosen bike) moves between the Home and Garage pages.
 // Every Start button saves the choice and loads the ride (#courseId in the address).
 import * as THREE from 'three';
-import { buildBike } from './bike.js?v=112';
-import { loadRider } from './rider.js?v=112';
-import { BIKE_OPTIONS } from './bikegen.js?v=112';
-import { raceFieldCount, raceRoom, NET_MAX } from './net.js?v=112';
-import { APP_NAME, getProfile, setProfile, getBikeChoice, setBikeChoice, bikeStats, getRideOptions, setRideOptions, WORKOUTS, workoutPlan, workoutMinutes, zoneColor, flag, COUNTRY_CODES, countryName } from './settings.js?v=112';
-import { raceSchedule, canJoin, JOIN_BEFORE_MIN, RACE_EVERY_MIN } from './races.js?v=112';
-import { HOST_EMAIL } from './races.js?v=112';
-import { isKid } from './agree.js?v=112';
+import { buildBike } from './bike.js?v=113';
+import { loadRider } from './rider.js?v=113';
+import { BIKE_OPTIONS } from './bikegen.js?v=113';
+import { raceFieldCount, raceRoom, NET_MAX } from './net.js?v=113';
+import { APP_NAME, getProfile, setProfile, getBikeChoice, setBikeChoice, bikeStats, getRideOptions, setRideOptions, WORKOUTS, workoutPlan, workoutMinutes, zoneColor, flag, COUNTRY_CODES, countryName } from './settings.js?v=113';
+import { raceSchedule, canJoin, JOIN_BEFORE_MIN, RACE_EVERY_MIN } from './races.js?v=113';
+import { HOST_EMAIL } from './races.js?v=113';
+import { isKid } from './agree.js?v=113';
 const PROG_SPAN_MS = RACE_EVERY_MIN * 60000 - JOIN_BEFORE_MIN * 60000;   // the countdown bar fills between races
-import { getQualityName, setQualityName } from './quality.js?v=112';
-import { startMusic, stopMusic, playSfx, getSound, setSound } from './audio.js?v=112';
-import { WORLDS } from '../maps/index.js?v=112';
-import { buildNetwork } from './world.js?v=112';
-import { KITS, PAINTS, paintById, getKit, setKit, isUnlocked, totalMiles } from './kits.js?v=112';
-import { routeThumb } from './thumbs.js?v=112';
-import { mi, ftStr, lb, kgFromLb, heightStr, cmFromFtIn, ftInFromCm, shortDist, MI } from './units.js?v=112';
-import { buildFactor, heightScale } from './rider.js?v=112';
-import { climbId, climbStats, efforts, paceTime, fmtClock, PACE_WKG } from './settings.js?v=112';
+import { getQualityName, setQualityName } from './quality.js?v=113';
+import { startMusic, stopMusic, playSfx, getSound, setSound } from './audio.js?v=113';
+import { WORLDS } from '../maps/index.js?v=113';
+import { buildNetwork } from './world.js?v=113';
+import { KITS, PAINTS, paintById, getKit, setKit, isUnlocked, totalMiles } from './kits.js?v=113';
+import { routeThumb } from './thumbs.js?v=113';
+import { mi, ftStr, lb, kgFromLb, heightStr, cmFromFtIn, ftInFromCm, shortDist, MI } from './units.js?v=113';
+import { buildFactor, heightScale } from './rider.js?v=113';
+import { climbId, climbStats, efforts, paceTime, fmtClock, PACE_WKG } from './settings.js?v=113';
 
 const byId = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -54,11 +54,13 @@ export function showHome({ MAPS, buildRoute }) {
 
   // ---------- navigation ----------
   let garage = null, curPage = 'home';
+  var rideWorld = null;   // which world's routes the Ride page is showing (null = the world cards)
   function go(page) {
     if (!PAGES.includes(page)) page = 'home';
     document.querySelectorAll('.page').forEach((p) => (p.hidden = p.dataset.page !== page));
     document.querySelectorAll('[data-go]').forEach((b) => b.setAttribute('aria-current', b.dataset.go === page ? 'page' : 'false'));
     try { sessionStorage.setItem('rydehaven.page', page); } catch (e) {}
+    if (page === 'ride' && curPage !== 'ride' && rideWorld) { rideWorld = null; safe('ride', renderRide); }   // Ride always opens on the world cards
     curPage = page;
     if (garage) garage.attach(byId(page === 'garage' ? 'garageStage' : 'homeStage'));
     byId('menu').scrollTop = 0;
@@ -145,14 +147,27 @@ export function showHome({ MAPS, buildRoute }) {
   }
 
   // ---------- Ride (free ride) ----------
-  function renderRide() {   // grouped by world: world name + blurb, then its routes, each listing its KOM climbs
-    byId('rideList').innerHTML = WORLDS.map((w) => `<section class="world" style="grid-column:span ${Math.min(3, w.routes.length)}">
+  // step 1: pick a world (a picture card for each); step 2: that world's routes, with a Back button
+  function renderRide() {
+    if (!rideWorld) {
+      byId('rideList').className = 'wpick';
+      byId('rideList').innerHTML = WORLDS.map((w) => `<button class="wcard" data-world="${w.id}">
+        <div class="wc-img" style="background-image:url('textures/worlds/${w.id}.jpg')"></div>
+        <div class="wc-text"><h2>${esc(w.name)}</h2><p>${esc(w.blurb)}</p>
+        <span class="wc-meta">${w.routes.length} ${w.routes.length === 1 ? 'route' : 'routes'} · ${w.routes.reduce((a, m) => a + (m.climbs || []).length, 0)} KOMs</span></div></button>`).join('');
+      byId('rideList').querySelectorAll('[data-world]').forEach((b) => (b.onclick = () => { rideWorld = b.dataset.world; renderRide(); scrollTo(0, 0); }));
+      return;
+    }
+    byId('rideList').className = 'worlds';
+    const shown = WORLDS.filter((w) => w.id === rideWorld);
+    byId('rideList').innerHTML = `<button class="wback" id="wBack">‹ All worlds</button>` + shown.map((w) => `<section class="world" style="grid-column:1 / -1">
       <div class="w-head"><h2>${esc(w.name)}</h2><p>${esc(w.blurb)} · ${w.routes.length} ${w.routes.length === 1 ? 'route' : 'routes'}</p></div>
       <div class="w-routes">${w.routes.map((m) => `<article class="ccard">
         <div class="cc-top">${routeSvg(routes[m.id])}<div class="mc-text"><small class="mc-world">Route</small><h3 class="mc-name">${esc(m.name)}</h3><p class="mc-blurb">${esc(m.blurb)}</p></div></div>
         ${profileSvg(m)}
         ${(m.climbs || []).length ? `<div class="kchips">${m.climbs.map((c) => `<button class="kchip" data-kom="${esc(climbId(m, c))}" title="${esc((m.climbs.find((o) => o !== c && o.from <= c.from && o.to >= c.to) ? 'Part of ' + m.climbs.find((o) => o !== c && o.from <= c.from && o.to >= c.to).name + '. ' : '') + 'See the leaderboard')}"><b>KOM</b>${esc(c.name)}</button>`).join('')}</div>` : ''}
         <div class="cc-foot"><span class="mc-stats">${courseStats(m)}</span><button class="startBtn sm" data-ride="${m.id}">Ride</button></div></article>`).join('')}</div></section>`).join('');
+    byId('wBack').onclick = () => { rideWorld = null; renderRide(); };
     byId('rideList').querySelectorAll('[data-ride]').forEach((b) => (b.onclick = () => start({ mode: 'free', course: b.dataset.ride })));
     byId('rideList').querySelectorAll('[data-kom]').forEach((b) => (b.onclick = () => { komSel = b.dataset.kom; go('koms'); safe('koms', renderKoms); }));
   }
