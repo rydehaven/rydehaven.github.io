@@ -320,14 +320,24 @@ body.no3d .stage canvas,body.no3d .h-hint{display:none}
 /* worlds + KOMs */
 .worlds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:20px;align-items:stretch}
 .world{display:flex;flex-direction:column;min-width:0}
-.wpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px}
-.wcard{all:unset;cursor:pointer;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:rgba(255,255,255,.04);border:1px solid var(--line);transition:transform .15s,border-color .15s}
-.wcard:hover,.wcard:focus-visible{transform:translateY(-3px);border-color:var(--acc)}
-.wc-img{aspect-ratio:2/1;background-size:cover;background-position:center}
-.wc-text{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px}
-.wc-text h2{font:700 28px/1 'Rajdhani','Barlow Condensed',sans-serif;margin:0}
-.wc-text p{margin:0;color:var(--dim);font-size:14px;line-height:1.4}
-.wc-meta{font:700 12px 'Space Grotesk',Barlow,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+.wpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:22px}
+.wcard{all:unset;cursor:pointer;position:relative;display:block;aspect-ratio:4/5;overflow:hidden;background:#05080f;
+  clip-path:polygon(0 0,calc(100% - 26px) 0,100% 26px,100% 100%,26px 100%,0 calc(100% - 26px));transition:transform .25s}
+.wcard::before{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;
+  clip-path:inherit;border:1px solid rgba(30,144,255,.35);box-shadow:inset 0 0 0 1px rgba(30,144,255,.25)}
+.wcard .wc-img{position:absolute;inset:0;background-size:cover;background-position:center;transform:scale(1.04);transition:transform .6s,filter .3s;filter:saturate(1.05) contrast(1.05)}
+.wcard::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,6,14,0) 35%,rgba(3,6,14,.72) 68%,rgba(3,6,14,.96) 100%),linear-gradient(90deg,rgba(30,144,255,.18),transparent 40%)}
+.wcard:hover{transform:translateY(-4px)}
+.wcard:hover .wc-img{transform:scale(1.1)}
+.wcard:hover::before,.wcard:focus-visible::before{border-color:#1e90ff;box-shadow:inset 0 0 24px rgba(30,144,255,.45),inset 0 0 0 1px #1e90ff}
+.wc-text{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:22px 24px 26px;display:flex;flex-direction:column;gap:8px}
+.wc-tag{font:700 11px 'Space Grotesk',Barlow,sans-serif;letter-spacing:.3em;text-transform:uppercase;color:#00c2ff}
+.wc-text h2{font:700 38px/0.95 'Rajdhani','Barlow Condensed',sans-serif;margin:0;min-height:1.9em;display:flex;align-items:flex-end;text-transform:uppercase;letter-spacing:.04em;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.6)}
+.wc-text p{margin:0;color:rgba(232,240,250,.78);font-size:14px;line-height:1.45}
+.wc-stats{display:flex;gap:8px;margin-top:6px}
+.wc-stat{font:700 12px 'Space Grotesk',Barlow,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#e8f2ff;padding:6px 10px;background:rgba(30,144,255,.16);border:1px solid rgba(30,144,255,.45);clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%)}
+.wc-go{position:absolute;top:18px;right:30px;z-index:3;font:700 12px 'Space Grotesk',Barlow,sans-serif;letter-spacing:.2em;color:#fff;opacity:.0;transition:opacity .25s}
+.wcard:hover .wc-go{opacity:.9}
 .wback{all:unset;cursor:pointer;grid-column:1 / -1;justify-self:start;font:700 14px 'Space Grotesk',Barlow,sans-serif;letter-spacing:.08em;color:var(--acc);padding:6px 0}
 .w-routes{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px}
 .w-routes .ccard{min-width:0}
@@ -1048,7 +1058,7 @@ body.pm-open #pairPrompt,body.pm-open #chatToasts{display:none}
   setTimeout(() => { if (document.getElementById('loading') && box.textContent === 'Loading…') fail('The 3D engine didn’t load. Quit EnduroKraft and open it again; if it keeps happening, reinstall it.'); }, 20000);
 }
 </script>
-<script type="module" src="js/main.js?v=113"></script>
+<script type="module" src="js/main.js?v=114"></script>
 <div id="finishBanner" class="glass" hidden><b></b><span></span></div>
 <div id="pairPrompt" class="panel" hidden><small>No trainer connected</small><b>Pair your smart trainer to ride</b><p id="pairMsg"></p><button class="startBtn" data-devices>Pair trainer</button></div>
 <div id="qualHint" class="glass" hidden>Your computer is struggling at this quality. <button>Switch to Low</button></div>

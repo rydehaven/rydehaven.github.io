@@ -2,24 +2,24 @@
 // One 3D garage view (your rider pedaling on the chosen bike) moves between the Home and Garage pages.
 // Every Start button saves the choice and loads the ride (#courseId in the address).
 import * as THREE from 'three';
-import { buildBike } from './bike.js?v=113';
-import { loadRider } from './rider.js?v=113';
-import { BIKE_OPTIONS } from './bikegen.js?v=113';
-import { raceFieldCount, raceRoom, NET_MAX } from './net.js?v=113';
-import { APP_NAME, getProfile, setProfile, getBikeChoice, setBikeChoice, bikeStats, getRideOptions, setRideOptions, WORKOUTS, workoutPlan, workoutMinutes, zoneColor, flag, COUNTRY_CODES, countryName } from './settings.js?v=113';
-import { raceSchedule, canJoin, JOIN_BEFORE_MIN, RACE_EVERY_MIN } from './races.js?v=113';
-import { HOST_EMAIL } from './races.js?v=113';
-import { isKid } from './agree.js?v=113';
+import { buildBike } from './bike.js?v=114';
+import { loadRider } from './rider.js?v=114';
+import { BIKE_OPTIONS } from './bikegen.js?v=114';
+import { raceFieldCount, raceRoom, NET_MAX } from './net.js?v=114';
+import { APP_NAME, getProfile, setProfile, getBikeChoice, setBikeChoice, bikeStats, getRideOptions, setRideOptions, WORKOUTS, workoutPlan, workoutMinutes, zoneColor, flag, COUNTRY_CODES, countryName } from './settings.js?v=114';
+import { raceSchedule, canJoin, JOIN_BEFORE_MIN, RACE_EVERY_MIN } from './races.js?v=114';
+import { HOST_EMAIL } from './races.js?v=114';
+import { isKid } from './agree.js?v=114';
 const PROG_SPAN_MS = RACE_EVERY_MIN * 60000 - JOIN_BEFORE_MIN * 60000;   // the countdown bar fills between races
-import { getQualityName, setQualityName } from './quality.js?v=113';
-import { startMusic, stopMusic, playSfx, getSound, setSound } from './audio.js?v=113';
-import { WORLDS } from '../maps/index.js?v=113';
-import { buildNetwork } from './world.js?v=113';
-import { KITS, PAINTS, paintById, getKit, setKit, isUnlocked, totalMiles } from './kits.js?v=113';
-import { routeThumb } from './thumbs.js?v=113';
-import { mi, ftStr, lb, kgFromLb, heightStr, cmFromFtIn, ftInFromCm, shortDist, MI } from './units.js?v=113';
-import { buildFactor, heightScale } from './rider.js?v=113';
-import { climbId, climbStats, efforts, paceTime, fmtClock, PACE_WKG } from './settings.js?v=113';
+import { getQualityName, setQualityName } from './quality.js?v=114';
+import { startMusic, stopMusic, playSfx, getSound, setSound } from './audio.js?v=114';
+import { WORLDS } from '../maps/index.js?v=114';
+import { buildNetwork } from './world.js?v=114';
+import { KITS, PAINTS, paintById, getKit, setKit, isUnlocked, totalMiles } from './kits.js?v=114';
+import { routeThumb } from './thumbs.js?v=114';
+import { mi, ftStr, lb, kgFromLb, heightStr, cmFromFtIn, ftInFromCm, shortDist, MI } from './units.js?v=114';
+import { buildFactor, heightScale } from './rider.js?v=114';
+import { climbId, climbStats, efforts, paceTime, fmtClock, PACE_WKG } from './settings.js?v=114';
 
 const byId = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -151,10 +151,11 @@ export function showHome({ MAPS, buildRoute }) {
   function renderRide() {
     if (!rideWorld) {
       byId('rideList').className = 'wpick';
-      byId('rideList').innerHTML = WORLDS.map((w) => `<button class="wcard" data-world="${w.id}">
+      byId('rideList').innerHTML = WORLDS.map((w, wi) => `<button class="wcard" data-world="${w.id}">
         <div class="wc-img" style="background-image:url('textures/worlds/${w.id}.jpg')"></div>
-        <div class="wc-text"><h2>${esc(w.name)}</h2><p>${esc(w.blurb)}</p>
-        <span class="wc-meta">${w.routes.length} ${w.routes.length === 1 ? 'route' : 'routes'} · ${w.routes.reduce((a, m) => a + (m.climbs || []).length, 0)} KOMs</span></div></button>`).join('');
+        <span class="wc-go">ENTER ›</span>
+        <div class="wc-text"><span class="wc-tag">World 0${wi + 1}</span><h2>${esc(w.name)}</h2><p>${esc(w.blurb)}</p>
+        <div class="wc-stats"><span class="wc-stat">${w.routes.length} ${w.routes.length === 1 ? 'route' : 'routes'}</span><span class="wc-stat">${w.routes.reduce((a, m) => a + (m.climbs || []).length, 0)} KOMs</span></div></div></button>`).join('');
       byId('rideList').querySelectorAll('[data-world]').forEach((b) => (b.onclick = () => { rideWorld = b.dataset.world; renderRide(); scrollTo(0, 0); }));
       return;
     }
