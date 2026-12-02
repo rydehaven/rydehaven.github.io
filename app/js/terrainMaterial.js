@@ -3,8 +3,9 @@
 // UVs are WORLD METERS, so tiling lines up across chunk seams; each layer divides by its own
 // real-world size. Two scales are mixed per layer to hide repetition.
 import * as THREE from 'three';
+import { FARM_GLSL } from './farm.js?v=119';
 
-export function makeTerrainMaterial(layers, hq = true) {
+export function makeTerrainMaterial(layers, hq = true, farm = null) {
   const [g, d, r, w] = layers; // each { diff, nor, arm, meters, flipY }
   const u = {
     tDiff0: { value: g.diff }, tDiff1: { value: d.diff }, tDiff2: { value: r.diff }, tDiff3: { value: w.diff },
@@ -14,6 +15,7 @@ export function makeTerrainMaterial(layers, hq = true) {
     tFlip: { value: new THREE.Vector4(1, 1, 1, 1) },
     tTint0: { value: new THREE.Color(1, 1, 1) }, tTint1: { value: new THREE.Color(1, 1, 1) },
     tTint2: { value: new THREE.Color(1, 1, 1) }, tTint3: { value: new THREE.Color(1, 1, 1) },
+    uFarm: { value: new THREE.Vector4(...(farm || [0, 100, 100, 0])) },
     tDetail: { value: g.diff }, tDetailNor: { value: g.nor }, uDetail: { value: new THREE.Vector2(1, 0) }, // (1/meters, strength)
   };
   // Assigning map/normalMap/roughnessMap only turns on the shader paths + UV varyings;
@@ -39,6 +41,10 @@ vec4 flowerDots(vec2 p) {
 uniform sampler2D tDetail, tDetailNor; uniform vec2 uDetail;   // detail texture on the grass layer
 varying float vSnow;
 varying vec3 vTriP, vTriN;
+#ifdef FARM
+varying vec4 vFarm; varying float vWoods;
+${FARM_GLSL}
+#endif
 vec4 twoScale(sampler2D t, vec2 uv) {          // anti-tiling: blend a rotated, larger copy (High quality only)
 #ifdef TERRAIN_HQ
   vec2 uv2 = mat2(0.8, -0.6, 0.6, 0.8) * uv * 0.31 + 0.17;
@@ -106,7 +112,30 @@ if (sw.x > 0.003) {   // grass: natural patches so far fields aren't one flat gr
   vec4 fl = flFar < 0.99 ? flowerDots(vTriP.xz / 0.09) : vec4(0.0);
   fl.a *= smoothstep(0.35, 0.75, gNoise(vTriP.xz / 2.2 + 7.0));        // flowers grow in little clusters
   gc = mix(gc, fl.rgb * 0.85, fl.a * bloom * 0.9 * (1.0 - flFar));
+#ifndef FARM
   gc = mix(gc, vec3(0.78, 0.8, 0.66) * 0.8, bloom * 0.16 * flFar);
+#endif
+#ifdef FARM
+  // crop fields: a grass margin round each field, rows a tractor left, tramlines you can see from far away
+  gc *= mix(vec3(1.0), vec3(0.5, 0.6, 0.48), vWoods * 0.85);              // woodland floor: shade and needles under the trees
+  vec4 fm = vec4(vFarm.xyz, 1.0 - vFarm.w); float fsum = fm.x + fm.y + fm.z + fm.w;
+  if (fsum > 0.01) {
+    vec3 ff = farmField(vTriP.xz);
+    float margin = smoothstep(2.2, 4.0, ff.x), fine = 1.0 - smoothstep(18.0, 70.0, dv), sA = ff.y;
+    float rows = 0.5 + 0.5 * sin(sA * 8.38);                                  // 0.75 m rows
+    float tram = smoothstep(8.25, 8.6, abs(mod(sA, 18.0) - 9.0)) * (1.0 - smoothstep(500.0, 1400.0, dv));
+    float big = gNoise(vTriP.xz / 38.0 + 4.0), small = gNoise(vTriP.xz / 6.0 - 1.0);
+    vec3 soil = vec3(0.115, 0.075, 0.045) * mix(0.8, 1.15, big);
+    vec3 wheat = vec3(0.40, 0.29, 0.10) * mix(0.82, 1.12, big) * mix(1.0, mix(0.86, 1.08, small), 0.7);
+    wheat *= mix(1.0, mix(0.9, 1.06, rows), fine * 0.6); wheat = mix(wheat, soil * 1.4, tram * 0.7);
+    vec3 plough = soil * mix(1.0, mix(0.62, 1.22, rows), fine) * mix(0.92, 1.06, small); plough *= 1.0 - tram * 0.15;
+    vec3 green = vec3(0.075, 0.15, 0.03) * mix(0.85, 1.1, big);
+    vec3 cropRows = mix(soil, green, mix(0.72, smoothstep(0.35, 0.65, rows), fine)); cropRows = mix(cropRows, soil, tram * 0.6);
+    vec3 hay = vec3(0.155, 0.175, 0.055) * mix(0.82, 1.12, big) * mix(0.9, 1.08, small) * (step(0.5, fract(sA / 7.0)) * 0.1 + 0.95);
+    vec3 crop = (wheat * fm.x + plough * fm.y + cropRows * fm.z + hay * fm.w) / fsum;
+    gc = mix(gc, crop, min(1.0, fsum) * margin);
+  }
+#endif
   tcol += gc * sw.x;
 }
 if (sw.y > 0.003) tcol += mix(twoScale(tDiff1, wuv * tScale.y).rgb, textureLod(tDiff1, vec2(0.5), 12.0).rgb, rFar) * tTint1 * sw.y;
@@ -169,8 +198,8 @@ normal = normalize(tbn * mapN);`;
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, u);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <color_pars_vertex>', '#include <color_pars_vertex>\nattribute float snow;\nvarying float vSnow;')
-      .replace('#include <color_vertex>', '#include <color_vertex>\nvSnow = snow;')
+      .replace('#include <color_pars_vertex>', '#include <color_pars_vertex>\nattribute float snow;\nvarying float vSnow;' + (farm ? '\nattribute vec4 farm;\nvarying vec4 vFarm;\nattribute float woods;\nvarying float vWoods;' : ''))
+      .replace('#include <color_vertex>', '#include <color_vertex>\nvSnow = snow;' + (farm ? '\nvFarm = farm; vWoods = woods;' : ''))
       .replace('varying float vSnow;', 'varying float vSnow;\nvarying vec3 vTriP, vTriN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTriP = (modelMatrix * vec4(transformed, 1.0)).xyz; vTriN = mat3(modelMatrix) * objectNormal;');
     shader.fragmentShader = shader.fragmentShader
@@ -180,7 +209,7 @@ normal = normalize(tbn * mapN);`;
       .replace('#include <roughnessmap_fragment>', roughFrag)
       .replace('#include <normal_fragment_maps>', normFrag);
   };
-  if (hq) mat.defines = { TERRAIN_HQ: 1 };
-  mat.customProgramCacheKey = () => 'terrain-splat-v22' + (hq ? '-hq' : '');
+  mat.defines = {}; if (hq) mat.defines.TERRAIN_HQ = 1; if (farm) mat.defines.FARM = 1;
+  mat.customProgramCacheKey = () => 'terrain-splat-v24' + (hq ? '-hq' : '') + (farm ? '-farm' : '');
   return { material: mat, uniforms: u };
 }

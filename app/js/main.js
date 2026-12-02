@@ -1,37 +1,38 @@
 // main.js — the shared ENGINE: start screen, then builds the chosen map (maps/*.js) and runs the ride.
 import * as THREE from 'three';
-import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm, routeIndex } from './world.js?v=118';
-import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=118';
-import { MAPS } from '../maps/index.js?v=118';
-import { buildForest } from './trees.js?v=118';
-import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=118';
-import { makeTerrainMaterial } from './terrainMaterial.js?v=118';
-import { buildWalls } from './walls.js?v=118';
-import { buildFinish, buildKomMarkers } from './finish.js?v=118';
-import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=118';
-import { makePauseMenu } from './pausemenu.js?v=118';
-import { makeRemote } from './remote.js?v=118';
-import { makeNet, NET_MAX } from './net.js?v=118';
-import { layoutHouses } from './housegen.js?v=118';
-import { buildHouses } from './houses.js?v=118';
-import { buildBike } from './bike.js?v=118';
-import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=118';
-import { showHome } from './home.js?v=118';
-import { loadRider } from './rider.js?v=118';
-import { RIDING_STYLES } from './riderpose.js?v=118';
-import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=118';
-import { trainer, setErg, setSim } from './trainer.js?v=118';
-import { initDevices } from './devices.js?v=118';
-import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=118';
-import { mi, mph, ft, ftStr, shortDist } from './units.js?v=118';
-import { getKit, paintById, addMeters, getSkin } from './kits.js?v=118';
-import { heightScale } from './rider.js?v=118';
-import { ensureAgreed } from './agree.js?v=118';
-import { makeGrass } from './grass.js?v=118';
-import { makeDevRide } from './devride.js?v=118';
-import { makeRocks } from './rocks.js?v=118';
-import { buildBackdrop, backdropTreeSpots } from './backdrop.js?v=118';
-import { makeFx } from './fx.js?v=118';
+import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm, routeIndex } from './world.js?v=119';
+import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=119';
+import { MAPS } from '../maps/index.js?v=119';
+import { buildForest } from './trees.js?v=119';
+import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=119';
+import { makeTerrainMaterial } from './terrainMaterial.js?v=119';
+import { buildWalls } from './walls.js?v=119';
+import { buildFinish, buildKomMarkers } from './finish.js?v=119';
+import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=119';
+import { makePauseMenu } from './pausemenu.js?v=119';
+import { makeRemote } from './remote.js?v=119';
+import { makeNet, NET_MAX } from './net.js?v=119';
+import { layoutHouses } from './housegen.js?v=119';
+import { buildHouses } from './houses.js?v=119';
+import { buildBike } from './bike.js?v=119';
+import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=119';
+import { showHome } from './home.js?v=119';
+import { loadRider } from './rider.js?v=119';
+import { RIDING_STYLES } from './riderpose.js?v=119';
+import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=119';
+import { trainer, setErg, setSim } from './trainer.js?v=119';
+import { initDevices } from './devices.js?v=119';
+import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=119';
+import { mi, mph, ft, ftStr, shortDist } from './units.js?v=119';
+import { getKit, paintById, addMeters, getSkin } from './kits.js?v=119';
+import { heightScale } from './rider.js?v=119';
+import { ensureAgreed } from './agree.js?v=119';
+import { makeGrass } from './grass.js?v=119';
+import { makeDevRide } from './devride.js?v=119';
+import { makeRocks } from './rocks.js?v=119';
+import { buildBackdrop, backdropTreeSpots } from './backdrop.js?v=119';
+import { makeFx } from './fx.js?v=119';
+import { makeFarm } from './farm.js?v=119';
 
 const $ = (id) => document.getElementById(id);
 const status = (t) => { $('loading').textContent = t; };
@@ -103,6 +104,44 @@ const SUN_DIR = new THREE.Vector3(0.45, 0.8, 0.35).normalize();
 status(`Building ${MAP.name}…`);
 await new Promise((r) => setTimeout(r, 30));
 const { route: R, terrain: T, others: OTHER_ROADS } = buildWorld(MAP);
+const HOUSES = layoutHouses(R, T, MAP).filter((h) => T.dist[gridIndex(T, h.x, h.z)] > h.radius + 4);   // cottages (maps that list them), never on another road
+// ---------- farmland (maps with map.farm): which crop each bit of open, flat land carries ----------
+const WOODS = WORLD.trees.woods ?? 0.42;                       // fbm above this = woodland
+const FARM = MAP.farm ? makeFarm(MAP.farm) : null;
+if (FARM) {
+  // 4 bytes per point: wheat, ploughed, rows, (255 - hay). Hay is stored upside down so ground without
+  // this attribute (the backdrop, which reads it as 0,0,0,1) shows no crop. T.farmW = how much crop (0-255).
+  const N = T.N, F = new Uint8Array(N * N * 4), FW = new Uint8Array(N * N), FO = new Uint8Array(N * N), rim = MAP.farm.radius ?? 1500;
+  for (let g = 0; g < N * N; g++) F[g * 4 + 3] = 255;
+  // pass 1: how open and flat each point is, and the average of that over each whole field
+  const M = new Float32Array(N * N), KEY = new Int32Array(N * N), CROP = new Uint8Array(N * N), acc = new Map(), WD = new Uint8Array(N * N);
+  for (let gz = 0; gz < N; gz++) for (let gx = 0; gx < N; gx++) {
+    const g = gz * N + gx, x = -T.half + gx * T.sp, z = -T.half + gz * T.sp, wf = fbm(x / 160, z / 160, 3, 21);
+    WD[g] = Math.round(255 * Math.min(1, Math.max(0, (wf - WOODS + 0.01) / 0.05)));   // woodland floor (darker, under the trees)
+    const open = Math.min(1, Math.max(0, (WOODS - 0.02 - wf) / 0.04));
+    const flat = Math.min(1, Math.max(0, (T.normal[g * 3 + 1] - 0.86) / 0.05));
+    const ring = Math.min(1, Math.max(0, (rim - Math.hypot(x, z)) / 200));
+    const m = open * flat * ring * Math.min(1, T.splat[g * 4] * 1.5);
+    const f = FARM.fieldAt(x, z), key = (f.col + 5000) * 10007 + f.row + 5000;
+    M[g] = m; KEY[g] = key; CROP[g] = f.crop;
+    const a = acc.get(key) || [0, 0]; a[0] += m; a[1]++; acc.set(key, a);
+  }
+  const yard = new Uint8Array(N * N);                            // farmyards: grass round each house, no crop
+  for (const h of HOUSES) { const r = h.radius + 14;
+    for (let z = h.z - r; z <= h.z + r; z += T.sp) for (let x = h.x - r; x <= h.x + r; x += T.sp) if ((x - h.x) ** 2 + (z - h.z) ** 2 < r * r) yard[gridIndex(T, x, z)] = 1; }
+  // pass 2: a field is farmed all over or not at all, so its edges are clean lines (hedges), not fuzzy fades
+  for (let g = 0; g < N * N; g++) {
+    const a = acc.get(KEY[g]), farmed = a[0] / a[1] > 0.5;
+    const road = Math.min(1, Math.max(0, (T.dist[g] - 9) / 3)), flat = Math.min(1, Math.max(0, (T.normal[g * 3 + 1] - 0.86) / 0.03));
+    const m = farmed && !yard[g] ? road * flat : 0;
+    FO[g] = Math.round(255 * (farmed ? 1 : M[g]));
+    if (m < 0.02 || CROP[g] === 0) continue;
+    const v = Math.round(255 * m);
+    if (CROP[g] === 4) F[g * 4 + 3] = 255 - v; else F[g * 4 + CROP[g] - 1] = v;
+    FW[g] = v;
+  }
+  T.farm = F; T.farmW = FW; T.farmOpen = FO; T.woods = WD; T.fieldAt = FARM.fieldAt;
+}
 
 // ---------- textures (placeholders first, then config files) ----------
 const slotCfg = (k) => (MAP.textures && MAP.textures[k] ? TEXLIB[MAP.textures[k]] : null); // library entry or null
@@ -252,7 +291,7 @@ for (const L of WORLD.lakes || []) {
 }
 
 // ---------- terrain chunks (world-space UVs in meters) ----------
-const terrainMat = makeTerrainMaterial(['grass', 'dirt', 'rock', 'snow'].map((k) => SLOTS[k]), Q.terrainHQ);
+const terrainMat = makeTerrainMaterial(['grass', 'dirt', 'rock', 'snow'].map((k) => SLOTS[k]), Q.terrainHQ, FARM && FARM.uniform);
 ['grass', 'dirt', 'rock', 'snow'].forEach((k, i) => { const t = MAP.tints && MAP.tints[k]; if (t) terrainMat.uniforms['tTint' + i].value.setRGB(t[0], t[1], t[2]); });
 if (MAP.detail && TEXLIB[MAP.detail.texture]) { // fine detail texture over the grass layer
   const lib = TEXLIB[MAP.detail.texture];
@@ -268,12 +307,13 @@ const C = WORLD.chunks, per = WORLD.cells / C;
 const STEPS = [1]; for (const st of [2, 4, 5, 8, 10]) if (STEPS.length < 3 && per % st === 0 && st > STEPS[STEPS.length - 1]) STEPS.push(st);
 function chunkGeo(cx, cz, st) {
   const n = per / st + 1, ring = 4 * (n - 1), V = n * n + ring;
-  const pos = new Float32Array(V * 3), nor = new Float32Array(V * 3), col = new Float32Array(V * 3), snow = new Float32Array(V), uv = new Float32Array(V * 2), idx = [];
+  const pos = new Float32Array(V * 3), nor = new Float32Array(V * 3), col = new Float32Array(V * 3), snow = new Float32Array(V), uv = new Float32Array(V * 2), idx = [], farm = T.farm ? new Uint8Array(V * 4) : null, woods = T.farm ? new Uint8Array(V) : null;
   const put = (o, gx, gz, drop) => {
     const g = gz * T.N + gx, x = -T.half + gx * T.sp, z = -T.half + gz * T.sp;
     pos.set([x, T.height[g] - drop, z], o * 3);
     nor.set(T.normal.subarray(g * 3, g * 3 + 3), o * 3);
     col.set(T.splat.subarray(g * 4, g * 4 + 3), o * 3); snow[o] = T.splat[g * 4 + 3];
+    if (farm) { farm.set(T.farm.subarray(g * 4, g * 4 + 4), o * 4); woods[o] = T.woods[g]; }
     uv.set([x, z], o * 2);
   };
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) put(j * n + i, cx * per + i * st, cz * per + j * st, 0);
@@ -297,6 +337,7 @@ function chunkGeo(cx, cz, st) {
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setAttribute('snow', new THREE.BufferAttribute(snow, 1));
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  if (farm) { geo.setAttribute('farm', new THREE.BufferAttribute(farm, 4, true)); geo.setAttribute('woods', new THREE.BufferAttribute(woods, 1, true)); }
   geo.setIndex(idx); geo.computeBoundingSphere();
   return geo;
 }
@@ -322,7 +363,6 @@ function updateTerrainLOD(cam) {
 
 // ---------- trees and bushes: impostor cards (see trees.js) ----------
 const TREE_LINE = WORLD.trees.treeLine;  // no trees above this height (m)
-const HOUSES = layoutHouses(R, T, MAP);            // cottages (maps that list them)
 const nearHouse = (x, z) => HOUSES.some((h) => (x - h.x) ** 2 + (z - h.z) ** 2 < (h.radius + 5) ** 2);
 const placements = [];
 // tree kinds in the impostor atlas (trees.js): 0-5 spruce, 6-8 leafy trees, 9 birch, 10-11 bushes
@@ -347,9 +387,10 @@ function treeAt(x, z, variant, alt) {
     if (T.dist[g] < 8 || T.normal[g * 3 + 1] < 0.86 || T.splat[g * 4 + 2] > 0.3 || T.splat[g * 4 + 3] > 0.05) continue;
     const hgt = T.height[g], thin = (hgt - (TREE_LINE - 120)) / 120;    // forest thins out toward the tree line
     if (hgt > TREE_LINE || Math.random() < thin) continue;
-    if (fbm(x / 160, z / 160, 3, 21) < 0.42) continue;                   // forest patches + clearings
+    if (fbm(x / 160, z / 160, 3, 21) < WOODS) continue;                  // forest patches + clearings
+    if (T.farmW && T.farmW[g] > 20) continue;                             // never in a crop field
     const alt = Math.max(0, Math.min(1, (hgt - 250) / (TREE_LINE - 250)));
-    const edge = fbm(x / 160, z / 160, 3, 21) < 0.47 && alt < 0.35;      // forest edges get some leafy trees
+    const edge = fbm(x / 160, z / 160, 3, 21) < WOODS + 0.05 && alt < 0.35;      // forest edges get some leafy trees
     const v = edge && Math.random() < 0.3 ? TREE_KIND.broad() : TREE_KIND.spruce();
     placements.push(treeAt(x, z, v, alt));
   }
@@ -358,7 +399,8 @@ function treeAt(x, z, variant, alt) {
   for (let n = 0, t2 = 0; n < FIELD_N && t2++ < FIELD_N * 40;) {
     const x = (Math.random() - 0.5) * WORLD.size * 0.95, z = (Math.random() - 0.5) * WORLD.size * 0.95, g = gridIndex(T, x, z);
     if (nearHouse(x, z) || T.dist[g] < 12 || T.normal[g * 3 + 1] < 0.9 || T.splat[g * 4 + 2] > 0.2 || T.splat[g * 4 + 3] > 0.02 || T.height[g] > TREE_LINE - 150) continue;
-    if (fbm(x / 160, z / 160, 3, 21) >= 0.42) continue;                  // only outside the woods
+    if (fbm(x / 160, z / 160, 3, 21) >= WOODS) continue;                 // only outside the woods
+    if (T.farmW && T.farmW[g] > 40) continue;   // not in the middle of a crop field
     const alt = Math.max(0, Math.min(1, (T.height[g] - 250) / (TREE_LINE - 250)));
     placements.push(treeAt(x, z, alt < 0.3 && Math.random() < 0.8 ? TREE_KIND.broad() : TREE_KIND.spruce(), alt)); n++;
   }
@@ -370,9 +412,30 @@ function treeAt(x, z, variant, alt) {
     const x = (Math.random() - 0.5) * WORLD.size * 0.95, z = (Math.random() - 0.5) * WORLD.size * 0.95, g = gridIndex(T, x, z);
     if (nearHouse(x, z) || T.dist[g] < 6 || T.normal[g * 3 + 1] < 0.85 || T.splat[g * 4 + 2] > 0.3 || T.splat[g * 4 + 3] > 0.05 || T.height[g] > TREE_LINE) continue;
     const f = fbm(x / 160, z / 160, 3, 21), clump = fbm(x / 45, z / 45, 2, 91);
-    if (!((f > 0.36 && f < 0.46) || clump > 0.62)) continue;
+    if (!((f > WOODS - 0.06 && f < WOODS + 0.04) || clump > 0.62)) continue;
+    if (T.farmW && T.farmW[g] > 40) continue;
     placements.push(treeAt(x, z, TREE_KIND.bush(), 0)); n++;
   }
+}
+// hedgerows round the fields (farmland maps): bushes packed along most field edges, with the odd tree in them
+if (FARM) {
+  const N = T.N, step = 1.7, lim = WORLD.size * 0.48, HEDGE_MAX = Math.round(22000 * Math.max(0.4, Q.treeFrac));
+  const cand = [];
+  for (let z = -lim; z < lim; z += step) for (let x = -lim; x < lim; x += step) {
+    const g = Math.round((z + T.half) / T.sp) * N + Math.round((x + T.half) / T.sp);
+    if (T.farmOpen[g] < 150 || T.dist[g] < 9) continue;
+    const jx = x + (Math.random() - 0.5) * 1.2, jz = z + (Math.random() - 0.5) * 1.2, f = FARM.fieldAt(jx, jz);
+    if (f.edge > 1.1 || f.eid > FARM.hedges || Math.random() < 0.06 || nearHouse(jx, jz)) continue;   // some edges are open, and a few gateways
+    cand.push(jx, jz);
+  }
+  const keep = Math.min(1, HEDGE_MAX / (cand.length / 2));             // lower quality: thinner hedges everywhere, not fewer hedges
+  for (let i = 0; i < cand.length; i += 2) {
+    if (Math.random() > keep) continue;
+    const jx = cand[i], jz = cand[i + 1];
+    if (Math.random() < 0.035) placements.push(treeAt(jx, jz, TREE_KIND.spruce(), 0));
+    else { const b = treeAt(jx, jz, TREE_KIND.bush(), 0); b.h = 2.2 + Math.random() * 1.2; b.w = 1.9 + Math.random() * 0.6; placements.push(b); }
+  }
+  console.log('hedges', cand.length / 2, 'kept', Math.round(keep * 100) + '%');
 }
 { // no trees in the water
   const wet = (p) => (WORLD.lakes || []).some((L) => Math.hypot((p.x - L.x) / (L.rx + 260), (p.z - L.z) / (L.rz + 260)) < 1);   // open lakeshore meadows, so you can see the water

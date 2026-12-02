@@ -1,6 +1,6 @@
 // maps/countryside.js — ROLLING COUNTRYSIDE: a ~10 km loop of short punchy rollers through
 // farmland and pine woods, with a twisty inner section. No snow, gentle grades.
-import { fbm, smooth, gauss } from '../js/noise.js?v=118';
+import { fbm, smooth, gauss } from '../js/noise.js?v=119';
 
 export const COUNTRYSIDE = (() => {
   const world = {
@@ -11,7 +11,7 @@ export const COUNTRYSIDE = (() => {
     maxGrade: 0.08,
     rockFrom: 9999,    // no bare-rock altitude band
     snowFrom: 9999,    // no snow
-    trees: { count: 12000, treeLine: 9999, minH: 8, maxH: 17 },
+    trees: { count: 30000, treeLine: 9999, minH: 8, maxH: 17, woods: 0.56 },   // woods are fewer and thicker; the open land is fields
     verge: [3.1, 4.4], vergeStrength: 0.15, // just a hint of wear at the asphalt edge
     dirtPatches: 0.08,                       // almost no brown patches in the fields
     rockSlope: [0.45, 0.68],                 // rock only on true cliffs, so the hills around the farmland stay green
@@ -76,7 +76,19 @@ export const COUNTRYSIDE = (() => {
     return { pts: startAt(pts, a.length + Math.floor(mid.length / 2)), hairpins: 0 };   // start/finish on the new middle road
   }
 
+  // farmsteads beside the main loop's road: a farmhouse, with a barn beside it at most of them (fixed spots, so every route shares them)
+  const HOUSES = [];
+  [[70, 1], [190, -1], [300, 1], [420, -1], [560, 1], [700, 1], [820, -1], [930, 1], [1060, -1], [1180, 1], [1290, -1]].forEach(([i, side], n) => {
+    const a = LOOP[i], b = LOOP[(i + 1) % LOOP.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, fx = (b[0] - a[0]) / l, fz = (b[1] - a[1]) / l;
+    HOUSES.push({ at: [a[0], a[1], fx, fz], side, off: 17 + (n % 3) * 3, W: 6.6, L: 10 + (n % 3) * 1.5, Hw: 3.1, pitch: 46, chimneys: 1 + (n % 2), gable: n % 2 ? 'wood' : 'stone', jitter: (n % 5) * 3 - 6 });
+    if (n % 4 !== 3) {   // the barn: longer, plainer, set back behind the house
+      const g = LOOP[(i + 9) % LOOP.length], h2 = LOOP[(i + 10) % LOOP.length], l2 = Math.hypot(h2[0] - g[0], h2[1] - g[1]) || 1;
+      HOUSES.push({ at: [g[0], g[1], (h2[0] - g[0]) / l2, (h2[1] - g[1]) / l2], side, off: 34, W: 8.5, L: 17, Hw: 3.8, pitch: 42, chimneys: 0, gable: 'wood', jitter: 90 + (n % 3) * 4 });
+    }
+  });
+  const FARM = { angle: 0.35, size: [120, 170], warp: 40, radius: 1500 };   // patchwork of fields with hedgerows (js/farm.js)
   const LOOKS = {
+    farm: FARM, houses: HOUSES, houseTextures: { stone: 'fort_wall', brick: 'fort_trim' },
     roadTint: 0x868c96,
     textures: { road: 'asphalt_02', grass: 'meadow', dirt: 'sparse_grass', rock: 'rocky_terrain_03' },
     tints: { grass: [0.9, 0.95, 0.9], dirt: [0.9, 1.0, 0.9], rock: [0.9, 1.06, 0.9] },
@@ -97,9 +109,10 @@ export const COUNTRYSIDE = (() => {
       { name: 'Church Hill', from: 0.8436, to: 0.8993 },
     ],
     blurb: 'Rolling farmland and pine woods: short punchy rollers and a twisty inner loop.',
-    world: { ...world, trees: { ...world.trees, count: 14000 } },
+    world: { ...world, trees: { ...world.trees, count: 30000 } },
     naturalHeight,
     routePolyline,
+    farm: FARM, houses: HOUSES, houseTextures: { stone: 'fort_wall', brick: 'fort_trim' },
     roadTint: 0x868c96,   // darker, cooler tarmac
     textures: { road: 'asphalt_02', grass: 'meadow', dirt: 'sparse_grass', rock: 'rocky_terrain_03' },
     // farmland look: grass pushed toward summer green, fine real grass up close, any rock tinted to blend with the fields

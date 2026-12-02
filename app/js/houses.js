@@ -1,6 +1,6 @@
 // houses.js — turns housegen.js output into Three.js meshes with the map's Poly Haven textures.
 import * as THREE from 'three';
-import { houseMeshes, HOUSE_MATS } from './housegen.js?v=118';
+import { houseMeshes, HOUSE_MATS } from './housegen.js?v=119';
 
 export function buildHouses({ scene, layout, map, lib, loadSlot, aniso }) {
   if (!layout.length) return;
@@ -19,6 +19,11 @@ export function buildHouses({ scene, layout, map, lib, loadSlot, aniso }) {
     mesh.castShadow = true; mesh.receiveShadow = true;
     scene.add(mesh);
     const entry = tex[m] && lib[tex[m]];
+    if (!entry && (m === 'thatch' || m === 'ridge')) {               // no photo for the roof: draw thatch in code
+      const t = thatchTexture(m === 'ridge'); t.anisotropy = aniso;
+      if (m === 'ridge') { t.repeat.set(1 / 1.2, 1); t.wrapT = THREE.ClampToEdgeWrapping; } else t.repeat.set(1 / 2, 1 / 2);
+      mat.map = t; mat.color.set(0xffffff); mat.needsUpdate = true;
+    }
     if (!entry) continue;
     loadSlot(entry).then((got) => {
       const ridge = m === 'ridge';
@@ -34,4 +39,26 @@ export function buildHouses({ scene, layout, map, lib, loadSlot, aniso }) {
       mat.needsUpdate = true;
     });
   }
+}
+
+// reed thatch drawn on a canvas: thousands of short straws, darker courses every 35 cm, weathered patches
+let THATCH = null;
+function thatchTexture(ridge) {
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d'); let seed = ridge ? 7 : 3; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  g.fillStyle = ridge ? '#5a4a33' : '#7d6844'; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 9000; i++) {                       // straws, hanging down the slope
+    const x = rnd() * S, y = rnd() * S, len = 10 + rnd() * 26, k = rnd();
+    g.strokeStyle = k < 0.4 ? 'rgba(52,40,24,0.5)' : k < 0.8 ? 'rgba(150,126,80,0.45)' : 'rgba(186,160,104,0.4)';
+    g.lineWidth = 0.8 + rnd() * 1.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 3, y + len); g.stroke();
+    if (y + len > S) { g.beginPath(); g.moveTo(x, y - S); g.lineTo(x, y - S + len); g.stroke(); }
+  }
+  for (let y = 0; y < S; y += S / 6) { g.fillStyle = 'rgba(40,30,18,0.28)'; g.fillRect(0, y, S, 4 + rnd() * 3); }   // courses
+  for (let i = 0; i < 26; i++) {                         // weathering: greyer, mossy patches
+    const x = rnd() * S, y = rnd() * S, r = 20 + rnd() * 50, grd = g.createRadialGradient(x, y, 0, x, y, r);
+    grd.addColorStop(0, rnd() < 0.5 ? 'rgba(90,96,70,0.25)' : 'rgba(60,52,40,0.25)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grd; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }

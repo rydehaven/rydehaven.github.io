@@ -4,7 +4,7 @@
 // the tufts within reach are copied into one InstancedMesh, so the GPU draws them all in a single call.
 // The blades fade down into the ground near the edge of the patch, so it never pops in.
 import * as THREE from 'three';
-import { heightAt } from './world.js?v=118';
+import { heightAt } from './world.js?v=119';
 
 const CELL = 8;                                   // m
 
@@ -136,12 +136,24 @@ export function makeGrass({ scene, T, world, tint, density = 1, radius = 80, sha
       if (dr < roadClear) continue;
       if ((world.lakes || []).length && heightAt(T, x, z) < world.lakes[0].y + 0.2) continue;   // nothing under water
       const near = Math.min(1, (dr - roadClear) / 1.5);             // just a touch shorter on the very edge of the road
-      const sc = (0.7 + r() * 0.6) * (0.75 + 0.25 * near);
+      let sc = (0.7 + r() * 0.6) * (0.75 + 0.25 * near), crop = 0;
+      if (T.farm) {                                                  // farmland: what grows here depends on the field
+        const gi = (Math.round((z + T.half) / T.sp) * T.N + Math.round((x + T.half) / T.sp)) * 4, F = T.farm;
+        const wheat = F[gi], bare = F[gi + 1] + F[gi + 2], hay = 255 - F[gi + 3];
+        const fe = T.fieldAt(x, z).edge;
+        if (fe > 3) {                                                // the grass margin round each field stays as it is
+          if (bare > 90) continue;                                   // ploughed soil and crop rows: no long grass
+          if (wheat > 90) { crop = 1; sc *= 1.25; }
+          else if (hay > 90) { if (keep > 0.45) continue; crop = 2; sc *= 0.45; }
+        }
+      }
       e.set((r() - 0.5) * 0.25, r() * Math.PI * 2, (r() - 0.5) * 0.25); q.setFromEuler(e);
       pv.set(x, heightAt(T, x, z) - 0.03, z); sv.set(sc * (0.8 + r() * 0.5), sc, sc * (0.8 + r() * 0.5));
       m4.compose(pv, q, sv); mats.push(...m4.elements);
       const k = 0.9 + r() * 0.2, dry = r() < 0.22 ? 1.12 : 1;        // a few lighter, drier tufts
-      cols.push(base.r * k * dry, base.g * k, base.b * k * (dry > 1 ? 0.8 : 1));
+      if (crop === 1) cols.push(0.42 * k, 0.29 * k, 0.07 * k);            // ripe wheat
+      else if (crop === 2) cols.push(0.27 * k, 0.25 * k, 0.08 * k);        // mown hay
+      else cols.push(base.r * k * dry, base.g * k, base.b * k * (dry > 1 ? 0.8 : 1));
     }
     c = { n: cols.length / 3, m: new Float32Array(mats), c: new Float32Array(cols) };
     if (cache.size > 6000) cache.clear();

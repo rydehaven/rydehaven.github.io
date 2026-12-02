@@ -6,7 +6,7 @@
 //   thatch reed_roof_03         thick roof with rounded eaves
 //   ridge  reed_roof_03_ridge   bound-reed band with stakes along the roof ridge (v = 0..1 down the band)
 //   glass                       dark window panes
-import { sampleRoute, heightAt } from './world.js?v=118';
+import { sampleRoute, heightAt } from './world.js?v=119';
 
 const MATS = ['stone', 'brick', 'wood', 'thatch', 'ridge', 'glass'];
 const newG = () => ({ pos: [], nor: [], uv: [], idx: [] });
@@ -147,11 +147,11 @@ export function houseGeometry(h) {
   return G;
 }
 
-// Place map.houses along the route: { d, side, off, W, L, Hw, pitch, chimneys, gable, jitter }
+// Place map.houses along the route: { d (or at: [x, z, dirX, dirZ]), side, off, W, L, Hw, pitch, chimneys, gable, jitter }
 export function layoutHouses(R, T, map) {
   const out = [];
   for (const h of map.houses || []) {
-    const s = sampleRoute(R, h.d), rx = -s.fz, rz = s.fx;
+    const s = h.at ? { x: h.at[0], z: h.at[1], fx: h.at[2], fz: h.at[3] } : sampleRoute(R, h.d), rx = -s.fz, rz = s.fx;   // at: a fixed spot by a road (same on every route of a world)
     const x = s.x + rx * h.side * h.off, z = s.z + rz * h.side * h.off;
     const rot = Math.atan2(s.fx, s.fz) + ((h.jitter || 0) * Math.PI) / 180;
     const c = Math.cos(rot), sn = Math.sin(rot);
