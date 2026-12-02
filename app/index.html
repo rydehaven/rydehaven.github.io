@@ -421,6 +421,7 @@ table.kb{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .startBtn.ghost{background:transparent;color:var(--acc)}
 /* ---------- garage: paint swatches + kits ---------- */
 .sub-note{font:600 14px Barlow,sans-serif;letter-spacing:0;text-transform:none;color:var(--ink);margin-left:8px;opacity:.8}
+.pf-skin{display:flex;flex-direction:column;gap:6px}.pf-lbl small{opacity:.7;margin-left:6px}
 .swatches{display:flex;flex-wrap:wrap;gap:10px;padding:5px}
 .sw{all:unset;cursor:pointer;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.45),rgba(255,255,255,0) 45%),var(--c);border:2px solid rgba(255,255,255,.18);box-shadow:inset 0 -4px 8px rgba(0,0,0,.35)}
 .sw[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:3px}
@@ -927,6 +928,7 @@ body.pm-open #pairPrompt,body.pm-open #chatToasts{display:none}
           <label>Weight (lb) <input name="lb" type="number" min="77" max="330" step="1" required inputmode="numeric"></label>
         </div>
         <p class="pf-build" id="pfBuild"></p>
+        <div class="pf-skin"><span class="pf-lbl">Skin tone <small id="pfSkinName"></small></span><div class="swatches" id="pfSkin"></div></div>
         <div class="pf-ftp"><b>FTP</b><span id="pfFtp"></span></div>
         <p class="dl-hint">Height sizes your rider. Weight sets your air drag and how hard the climbs are; it stays on this page and isn’t shown anywhere else. You don't enter FTP: the app works it out from your best 20-minute efforts and uses it for workouts.</p>
         <div class="pf-btns"><button class="startBtn sm">Save</button><span id="pfSaved" role="status"></span></div>
@@ -1058,7 +1060,7 @@ body.pm-open #pairPrompt,body.pm-open #chatToasts{display:none}
   setTimeout(() => { if (document.getElementById('loading') && box.textContent === 'Loading…') fail('The 3D engine didn’t load. Quit EnduroKraft and open it again; if it keeps happening, reinstall it.'); }, 20000);
 }
 </script>
-<script type="module" src="js/main.js?v=117"></script>
+<script type="module" src="js/main.js?v=118"></script>
 <div id="finishBanner" class="glass" hidden><b></b><span></span></div>
 <div id="pairPrompt" class="panel" hidden><small>No trainer connected</small><b>Pair your smart trainer to ride</b><p id="pairMsg"></p><button class="startBtn" data-devices>Pair trainer</button></div>
 <div id="qualHint" class="glass" hidden>Your computer is struggling at this quality. <button>Switch to Low</button></div>

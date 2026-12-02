@@ -2,24 +2,24 @@
 // One 3D garage view (your rider pedaling on the chosen bike) moves between the Home and Garage pages.
 // Every Start button saves the choice and loads the ride (#courseId in the address).
 import * as THREE from 'three';
-import { buildBike } from './bike.js?v=117';
-import { loadRider } from './rider.js?v=117';
-import { BIKE_OPTIONS } from './bikegen.js?v=117';
-import { raceFieldCount, raceRoom, NET_MAX } from './net.js?v=117';
-import { APP_NAME, getProfile, setProfile, getBikeChoice, setBikeChoice, bikeStats, getRideOptions, setRideOptions, WORKOUTS, workoutPlan, workoutMinutes, zoneColor, flag, COUNTRY_CODES, countryName } from './settings.js?v=117';
-import { raceSchedule, canJoin, JOIN_BEFORE_MIN, RACE_EVERY_MIN } from './races.js?v=117';
-import { HOST_EMAIL } from './races.js?v=117';
-import { isKid } from './agree.js?v=117';
+import { buildBike } from './bike.js?v=118';
+import { loadRider } from './rider.js?v=118';
+import { BIKE_OPTIONS } from './bikegen.js?v=118';
+import { raceFieldCount, raceRoom, NET_MAX } from './net.js?v=118';
+import { APP_NAME, getProfile, setProfile, getBikeChoice, setBikeChoice, bikeStats, getRideOptions, setRideOptions, WORKOUTS, workoutPlan, workoutMinutes, zoneColor, flag, COUNTRY_CODES, countryName } from './settings.js?v=118';
+import { raceSchedule, canJoin, JOIN_BEFORE_MIN, RACE_EVERY_MIN } from './races.js?v=118';
+import { HOST_EMAIL } from './races.js?v=118';
+import { isKid } from './agree.js?v=118';
 const PROG_SPAN_MS = RACE_EVERY_MIN * 60000 - JOIN_BEFORE_MIN * 60000;   // the countdown bar fills between races
-import { getQualityName, setQualityName } from './quality.js?v=117';
-import { startMusic, stopMusic, playSfx, getSound, setSound } from './audio.js?v=117';
-import { WORLDS } from '../maps/index.js?v=117';
-import { buildNetwork } from './world.js?v=117';
-import { KITS, PAINTS, paintById, getKit, setKit, isUnlocked, totalMiles, SKINS, getSkin, setSkin } from './kits.js?v=117';
-import { routeThumb } from './thumbs.js?v=117';
-import { mi, ftStr, lb, kgFromLb, heightStr, cmFromFtIn, ftInFromCm, shortDist, MI } from './units.js?v=117';
-import { buildFactor, heightScale } from './rider.js?v=117';
-import { climbId, climbStats, efforts, paceTime, fmtClock, PACE_WKG } from './settings.js?v=117';
+import { getQualityName, setQualityName } from './quality.js?v=118';
+import { startMusic, stopMusic, playSfx, getSound, setSound } from './audio.js?v=118';
+import { WORLDS } from '../maps/index.js?v=118';
+import { buildNetwork } from './world.js?v=118';
+import { KITS, PAINTS, paintById, getKit, setKit, isUnlocked, totalMiles, SKINS, getSkin, setSkin } from './kits.js?v=118';
+import { routeThumb } from './thumbs.js?v=118';
+import { mi, ftStr, lb, kgFromLb, heightStr, cmFromFtIn, ftInFromCm, shortDist, MI } from './units.js?v=118';
+import { buildFactor, heightScale } from './rider.js?v=118';
+import { climbId, climbStats, efforts, paceTime, fmtClock, PACE_WKG } from './settings.js?v=118';
 
 const byId = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -108,7 +108,14 @@ export function showHome({ MAPS, buildRoute }) {
     const [hf, hi] = ftInFromCm(p.cm);
     f.name.value = p.name; f.country.value = p.country; f.hft.value = hf; f.hin.value = hi; f.lb.value = lb(p.kg);
     byId('pfFtp').textContent = ftpLine(p);
+    renderSkin();
     showBuild();
+  }
+  function renderSkin() {                                                     // saved as soon as you tap: no need to press Save
+    const sk = getSkin();
+    byId('pfSkinName').textContent = sk.name;
+    byId('pfSkin').innerHTML = SKINS.map((s) => `<button type="button" class="sw" data-skin="${s.id}" aria-pressed="${sk.id === s.id}" title="${esc(s.name)}" aria-label="${esc(s.name)}" style="--c:${'#' + s.color.toString(16).padStart(6, '0')}"></button>`).join('');
+    byId('pfSkin').querySelectorAll('[data-skin]').forEach((b) => (b.onclick = () => { setSkin(b.dataset.skin); renderSkin(); garage && garage.setSkin(getSkin().color); }));
   }
   const formBuild = () => { const f = byId('profileForm'); return { cm: cmFromFtIn(+f.hft.value || 0, +f.hin.value || 0), kg: kgFromLb(+f.lb.value || 0) }; };
   function showBuild() {                                                       // live preview while typing: the 3D rider reshapes
@@ -341,16 +348,12 @@ export function showHome({ MAPS, buildRoute }) {
       return `<button class="kit${open ? '' : ' locked'}" data-kit="${k.id}" aria-pressed="${kit.id === k.id}" ${open ? '' : 'aria-disabled="true"'}>
         ${jerseySvg(k)}<b>${esc(k.name)}</b>${open ? `<small>${k.miles ? `Unlocked at ${k.miles} mi` : 'Starter kit'}</small>` : `<small>🔒 Ride ${Math.ceil(k.miles - miles)} more mi</small><i style="width:${pct.toFixed(1)}%"></i>`}</button>`;
     }).join('')}</div></div>`;
-    const sk = getSkin();
-    const skins = `<div class="bp-group"><h2 class="subHead">Skin tone <span class="sub-note">${esc(sk.name)}</span></h2><div class="swatches">${SKINS.map((s) =>
-      `<button class="sw" data-skin="${s.id}" aria-pressed="${sk.id === s.id}" title="${esc(s.name)}" aria-label="${esc(s.name)}" style="--c:${hex(s.color)}"></button>`).join('')}</div></div>`;
-    byId('bikePick').innerHTML = group('frame', 'Bike') + group('wheels', 'Wheels') + paints + skins + kits +
+    byId('bikePick').innerHTML = group('frame', 'Bike') + group('wheels', 'Wheels') + paints + kits +
       `<dl class="bp-stats"><div><dt>Bike weight</dt><dd>${lb(st.kg, 1)} lb</dd></div><div><dt>Rider + bike</dt><dd>${lb(p.kg + st.kg)} lb</dd></div>
         <div><dt>At 25 mph</dt><dd>${watts > 0 ? `saves ~${watts} W` : 'lightest setup'}</dd></div></dl>`;
     const pick = (n) => { setBikeChoice(n); renderGarage(); renderHome(); };
     byId('bikePick').querySelectorAll('.bp-opt').forEach((b) => (b.onclick = () => { const n = getBikeChoice(); n[b.dataset.k] = b.dataset.id; pick(n); garage && garage.setBike(n); }));
     byId('bikePick').querySelectorAll('[data-paint]').forEach((b) => (b.onclick = () => { const n = getBikeChoice(); n.color = b.dataset.paint; pick(n); garage && garage.setPaint(paintById(n.color).color); }));
-    byId('bikePick').querySelectorAll('[data-skin]').forEach((b) => (b.onclick = () => { setSkin(b.dataset.skin); renderGarage(); garage && garage.setSkin(getSkin().color); }));
     byId('bikePick').querySelectorAll('[data-kit]').forEach((b) => (b.onclick = () => {
       const k = KITS.find((x) => x.id === b.dataset.kit); if (!isUnlocked(k)) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
       setKit(k.id); renderGarage(); renderHome(); garage && garage.setKit(k);
