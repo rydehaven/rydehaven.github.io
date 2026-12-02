@@ -4,9 +4,9 @@
 // and the caller scales the whole rider + bike by height (a taller rider rides a bigger bike).
 // Files are fetched and parsed ONCE; every rider (you and the race field) shares them.
 import * as THREE from 'three';
-import { makeRiderPose } from './riderpose.js?v=115';
-import { BIKE, helmetGeometry } from './bikegen.js?v=115';
-import { KITS } from './kits.js?v=115';
+import { makeRiderPose } from './riderpose.js?v=116';
+import { BIKE, helmetGeometry } from './bikegen.js?v=116';
+import { KITS } from './kits.js?v=116';
 
 const RIDER_FILES = { json: 'rider/rider.json', bin: 'rider/rider.bin', helmet: 'rider/helmet.bin', diff: 'textures/rider/kit_diff.jpg', nor: 'textures/rider/kit_nor.jpg' };
 // Helmet: "Cycle Helmet" by markchester (Sketchfab, CC BY 4.0), converted by scripts/helmet_convert.py. Credited on the Credits page.
@@ -102,7 +102,7 @@ export const heightScale = (cm) => Math.max(0.86, Math.min(1.16, cm / REF_CM));
 const col = (h) => new THREE.Color(h);
 function kitMaterial(A) {
   const mat = new THREE.MeshStandardMaterial({ map: A.map, normalMap: A.normalMap, roughness: 0.62, metalness: 0 });
-  const U = { kJersey: { value: col(0x11141c) }, kShorts: { value: col(0x0b0b0e) }, kAccent: { value: col(0x2ec4b6) }, kSocks: { value: col(0xffffff) }, kP2: { value: col(0x2ec4b6) }, kPattern: { value: 1 } };
+  const U = { kJersey: { value: col(0x11141c) }, kShorts: { value: col(0x0b0b0e) }, kAccent: { value: col(0x2ec4b6) }, kSocks: { value: col(0xffffff) }, kP2: { value: col(0x2ec4b6) }, kPattern: { value: 1 }, kSkin: { value: col(0xb98466) } };
   mat.userData.kit = U;
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
@@ -110,7 +110,7 @@ function kitMaterial(A) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPart = kitPart; vBind = position;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying float vPart; varying vec3 vBind;
-uniform vec3 kJersey, kShorts, kAccent, kSocks, kP2; uniform float kPattern;
+uniform vec3 kJersey, kShorts, kAccent, kSocks, kP2, kSkin; uniform float kPattern;
 vec3 jerseyAt(vec3 b) {
   int pt = int(kPattern + 0.5);
   if (pt == 2) return mix(kJersey, kP2, step(0.5, fract(b.y * 11.0)));                                   // hoops
@@ -130,14 +130,15 @@ vec3 jerseyAt(vec3 b) {
   else if (dark && vPart > 2.5) diffuseColor.rgb = jerseyAt(vBind) * shade;
   else if (teal) diffuseColor.rgb = (vPart > 0.5 && vPart < 1.5) ? (pt == 1 ? kP2 : jerseyAt(vBind)) : kAccent;
   else if (white && vPart > 1.5 && vPart < 2.5) diffuseColor.rgb = kSocks * (t.r + t.g + t.b) / 2.5;
+  else if (skin) diffuseColor.rgb = kSkin * clamp(dot(t, vec3(0.299, 0.587, 0.114)) / 0.318, 0.45, 1.6);   // skin tone keeps the painted shading
 }`);
   };
-  mat.customProgramCacheKey = () => 'rydehaven-kit';
+  mat.customProgramCacheKey = () => 'rydehaven-kit2';
   return mat;
 }
 const PATTERN_ID = { solid: 0, band: 1, hoops: 2, sash: 3, split: 4, fade: 6, stripes: 7 };
 
-export async function loadRider({ helmetColor = 0xf2f3f5, anisotropy = 4, kit = null, cm = REF_CM, kg = REF_KG } = {}) {
+export async function loadRider({ helmetColor = 0xf2f3f5, anisotropy = 4, kit = null, skin = null, cm = REF_CM, kg = REF_KG } = {}) {
   const A = await assets(anisotropy);
   const geo = new THREE.BufferGeometry();
   const posAttr = new THREE.BufferAttribute(new Float32Array(A.pos), 3);
@@ -201,8 +202,10 @@ export async function loadRider({ helmetColor = 0xf2f3f5, anisotropy = 4, kit = 
     U.kPattern.value = PATTERN_ID[k.pattern] ?? 0;
     hmats.shell.color.set(k.helmet); hmats.dial.color.set(k.accent);
   }
+  function setSkin(hex) { mat.userData.kit.kSkin.value.set(hex); }
+  if (skin != null) setSkin(skin);
   setBuild(cm, kg);
   setKit(kit || { ...KITS[0], helmet: helmetColor });
   update(0.4, 0);
-  return { group, mesh, helmet, update, setBuild, setKit, materials: { kit: mat, ...hmats } };
+  return { group, mesh, helmet, update, setBuild, setKit, setSkin, materials: { kit: mat, ...hmats } };
 }

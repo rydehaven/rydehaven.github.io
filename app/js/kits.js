@@ -2,7 +2,7 @@
 // Kits are drawn by recolouring the rider's painted kit texture in the shader (see rider.js), so they cost nothing to add.
 // A kit: { id, name, miles (needed to unlock, 0 = free), jersey, shorts, accent, socks, helmet, pattern, p2 (pattern colour) }
 //   pattern: solid · band (chest band) · hoops · sash · split · fade · stripes
-import { MI } from './units.js?v=115';
+import { MI } from './units.js?v=116';
 
 export const KITS = [
   { id: 'haven', name: 'EnduroKraft Teal', miles: 0, jersey: 0x11141c, shorts: 0x0b0b0e, accent: 0x2ec4b6, socks: 0xffffff, helmet: 0xf2f3f5, pattern: 'band', p2: 0x2ec4b6 },
@@ -53,3 +53,19 @@ export const isUnlocked = (k) => totalMiles() >= k.miles;
 const KIT_KEY = 'rydehaven.kit';
 export function getKit() { let id = 'haven'; try { id = localStorage.getItem(KIT_KEY) || 'haven'; } catch (e) {} const k = KITS.find((x) => x.id === id); return k && isUnlocked(k) ? k : KITS[0]; }
 export function setKit(id) { try { localStorage.setItem(KIT_KEY, id); } catch (e) {} }
+
+// ---------- skin tone (the rider's face, arms and legs) ----------
+export const SKINS = [
+  { id: 'porcelain', name: 'Porcelain', color: 0xe4bb9c },
+  { id: 'fair', name: 'Fair', color: 0xd6a582 },
+  { id: 'light', name: 'Light', color: 0xc79270 },
+  { id: 'medium', name: 'Medium', color: 0xb98466 },
+  { id: 'tan', name: 'Tan', color: 0x9c6a48 },
+  { id: 'brown', name: 'Brown', color: 0x7a4c32 },
+  { id: 'dark', name: 'Dark', color: 0x5a3523 },
+  { id: 'deep', name: 'Deep', color: 0x3e2418 },
+];
+const SKIN_KEY = 'rydehaven.skin';
+export function getSkin() { let id = 'medium'; try { id = localStorage.getItem(SKIN_KEY) || 'medium'; } catch (e) {} return SKINS.find((x) => x.id === id) || SKINS[3]; }
+export function setSkin(id) { try { localStorage.setItem(SKIN_KEY, id); } catch (e) {} }
+export const skinById = (id) => SKINS.find((x) => x.id === id) || SKINS[3];

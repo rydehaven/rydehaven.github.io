@@ -10,7 +10,7 @@
 //   GET  /                      → "EnduroKraft ride server"
 //   GET  /count?room=ROOM       → { n: riders in the room right now }   (for the race cards)
 //   WS   /ride?room=ROOM        → join the room
-// Messages (JSON): you send  hi {id,n,c,k,pt,fr,wh,cm,tot} · p {d,v,l,pd,f} · fin {wk} · bye
+// Messages (JSON): you send  hi {id,n,c,k,sk,pt,fr,wh,cm,tot} · p {d,v,l,pd,f} · fin {wk} · bye
 //                  you get   hi {now,slot,riders,results} · in {id,i} · p {id,p} · out {id} · res {...} · full {max}
 
 const MAX = 50;                 // riders per room
@@ -87,7 +87,7 @@ export class RideRoom {
       const others = this.riders(ws);
       if (others.length >= MAX) { this.send(ws, { t: 'full', max: MAX }); ws.close(4001, 'full'); return; }
       const i = { n: str(m.n, 24) || 'Rider', c: /^[A-Z]{2}$/.test(m.c) ? m.c : '', k: str(m.k, 20), pt: Number.isInteger(m.pt) && m.pt >= 0 && m.pt <= 0xffffff ? m.pt : null,
-        fr: str(m.fr, 10), wh: str(m.wh, 10), cm: Math.round(num(m.cm, 120, 230, 178) / 5) * 5 };
+        fr: str(m.fr, 10), wh: str(m.wh, 10), sk: str(m.sk, 12), cm: Math.round(num(m.cm, 120, 230, 178) / 5) * 5 };
       a = { room: a.room, id, i, p: null, seen: now, slot: others.length, tot: num(m.tot, 0, 1e6, 0), fin: false };
       ws.serializeAttachment(a);
       this.send(ws, { t: 'hi', now, slot: a.slot, max: MAX, riders: others.map(({ a: o }) => ({ id: o.id, i: o.i, p: o.p, age: now - o.seen })), results: await this.results() });

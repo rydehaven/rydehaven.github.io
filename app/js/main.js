@@ -1,37 +1,37 @@
 // main.js — the shared ENGINE: start screen, then builds the chosen map (maps/*.js) and runs the ride.
 import * as THREE from 'three';
-import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm, routeIndex } from './world.js?v=115';
-import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=115';
-import { MAPS } from '../maps/index.js?v=115';
-import { buildForest } from './trees.js?v=115';
-import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=115';
-import { makeTerrainMaterial } from './terrainMaterial.js?v=115';
-import { buildWalls } from './walls.js?v=115';
-import { buildFinish, buildKomMarkers } from './finish.js?v=115';
-import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=115';
-import { makePauseMenu } from './pausemenu.js?v=115';
-import { makeRemote } from './remote.js?v=115';
-import { makeNet, NET_MAX } from './net.js?v=115';
-import { layoutHouses } from './housegen.js?v=115';
-import { buildHouses } from './houses.js?v=115';
-import { buildBike } from './bike.js?v=115';
-import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=115';
-import { showHome } from './home.js?v=115';
-import { loadRider } from './rider.js?v=115';
-import { RIDING_STYLES } from './riderpose.js?v=115';
-import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=115';
-import { trainer, setErg, setSim } from './trainer.js?v=115';
-import { initDevices } from './devices.js?v=115';
-import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=115';
-import { mi, mph, ft, ftStr, shortDist } from './units.js?v=115';
-import { getKit, paintById, addMeters } from './kits.js?v=115';
-import { heightScale } from './rider.js?v=115';
-import { ensureAgreed } from './agree.js?v=115';
-import { makeGrass } from './grass.js?v=115';
-import { makeDevRide } from './devride.js?v=115';
-import { makeRocks } from './rocks.js?v=115';
-import { buildBackdrop, backdropTreeSpots } from './backdrop.js?v=115';
-import { makeFx } from './fx.js?v=115';
+import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm, routeIndex } from './world.js?v=116';
+import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=116';
+import { MAPS } from '../maps/index.js?v=116';
+import { buildForest } from './trees.js?v=116';
+import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=116';
+import { makeTerrainMaterial } from './terrainMaterial.js?v=116';
+import { buildWalls } from './walls.js?v=116';
+import { buildFinish, buildKomMarkers } from './finish.js?v=116';
+import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=116';
+import { makePauseMenu } from './pausemenu.js?v=116';
+import { makeRemote } from './remote.js?v=116';
+import { makeNet, NET_MAX } from './net.js?v=116';
+import { layoutHouses } from './housegen.js?v=116';
+import { buildHouses } from './houses.js?v=116';
+import { buildBike } from './bike.js?v=116';
+import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=116';
+import { showHome } from './home.js?v=116';
+import { loadRider } from './rider.js?v=116';
+import { RIDING_STYLES } from './riderpose.js?v=116';
+import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=116';
+import { trainer, setErg, setSim } from './trainer.js?v=116';
+import { initDevices } from './devices.js?v=116';
+import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=116';
+import { mi, mph, ft, ftStr, shortDist } from './units.js?v=116';
+import { getKit, paintById, addMeters, getSkin } from './kits.js?v=116';
+import { heightScale } from './rider.js?v=116';
+import { ensureAgreed } from './agree.js?v=116';
+import { makeGrass } from './grass.js?v=116';
+import { makeDevRide } from './devride.js?v=116';
+import { makeRocks } from './rocks.js?v=116';
+import { buildBackdrop, backdropTreeSpots } from './backdrop.js?v=116';
+import { makeFx } from './fx.js?v=116';
 
 const $ = (id) => document.getElementById(id);
 const status = (t) => { $('loading').textContent = t; };
@@ -411,7 +411,7 @@ rider.traverse((o) => (o.castShadow = true));
 let riderBody = null;
 const MYPROFILE = getProfile();
 rider.scale.setScalar(heightScale(MYPROFILE.cm));                                // your height: a taller rider on a bigger bike
-loadRider({ kit: getKit(), cm: MYPROFILE.cm, kg: MYPROFILE.kg, anisotropy: renderer.capabilities.getMaxAnisotropy() })
+loadRider({ kit: getKit(), skin: getSkin().color, cm: MYPROFILE.cm, kg: MYPROFILE.kg, anisotropy: renderer.capabilities.getMaxAnisotropy() })
   .then((rb) => { riderBody = rb; rider.add(rb.group); })
   .catch((e) => console.error('rider failed to load', e));
 scene.add(rider);
@@ -439,7 +439,7 @@ let GRID_D = 0, netFullShown = false;
 const netOn = () => !!NET && (NET.state === 'live' || NET.state === 'reconnecting');   // a short drop still counts as online
 const NET = OPTS.mode === 'workout' ? null : makeNet({
   R, mode: RACE_CFG ? 'race' : 'free', course: MAP.id, raceStart: RACE_CFG ? RACE_CFG.start : 0, tot: RACE_CFG ? RACE_TOTAL : 0, lapLen: R.length, roadHalf: WORLD.roadHalf,
-  me: { n: (PROFILE.name || '').trim() || 'Rider', c: PROFILE.country || '', k: getKit().id, pt: paintById(BIKE_CHOICE.color).color, fr: BIKE_CHOICE.frame, wh: BIKE_CHOICE.wheels, cm: PROFILE.cm },
+  me: { n: (PROFILE.name || '').trim() || 'Rider', c: PROFILE.country || '', k: getKit().id, sk: getSkin().id, pt: paintById(BIKE_CHOICE.color).color, fr: BIKE_CHOICE.frame, wh: BIKE_CHOICE.wheels, cm: PROFILE.cm },
   scene, sampleRoute, placeOnRoad, buildBike, loadRider, anisotropy: renderer.capabilities.getMaxAnisotropy(),
   onChange: () => {
     const on = netOn() && (RACE_CFG || NET.count > 0); $('raceBoard').hidden = !on;
@@ -787,6 +787,7 @@ const MENU = makePauseMenu({
   setPaused: (v) => { ride.paused = v; },
   cams: CAMS, getCam: () => ride.cam, setCam,
   applyBike, applyKit: (k) => { if (riderBody && riderBody.setKit) riderBody.setKit(k); },
+  applySkin: (hex) => { if (riderBody && riderBody.setSkin) riderBody.setSkin(hex); },
   quality: { get: getQualityName, set: (n) => applyQualityLive(n) },
   sound: { get: getSound, set: (o) => { setSound(o); sndLabel(); } },
   leave: () => { if (NET) NET.close(); location.hash = ''; },

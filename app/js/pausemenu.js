@@ -1,11 +1,11 @@
 // pausemenu.js — the in-ride menu: Resume, Garage, Devices, Settings, Chat and Leave ride.
 // In a free ride the ride stops while it's open. In a race it never stops the race: you just stop pedalling.
 // Chat also pops up small messages on the ride screen while the menu is closed.
-import { BIKE_OPTIONS } from './bikegen.js?v=115';
-import { KITS, PAINTS, isUnlocked, getKit, setKit } from './kits.js?v=115';
-import { getBikeChoice, setBikeChoice, getProfile, flag } from './settings.js?v=115';
-import { openChat, chatEnabled, chatMute, chatInPreview, CHAT_MAX } from './chat.js?v=115';
-import { isKid } from './agree.js?v=115';
+import { BIKE_OPTIONS } from './bikegen.js?v=116';
+import { KITS, PAINTS, isUnlocked, getKit, setKit, SKINS, getSkin, setSkin } from './kits.js?v=116';
+import { getBikeChoice, setBikeChoice, getProfile, flag } from './settings.js?v=116';
+import { openChat, chatEnabled, chatMute, chatInPreview, CHAT_MAX } from './chat.js?v=116';
+import { isKid } from './agree.js?v=116';
 
 const pmEsc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pmHex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -65,11 +65,13 @@ export function makePauseMenu(H) {
       <h3>Wheels</h3><div class="pm-opts">${Object.entries(BIKE_OPTIONS.wheels).map(([k, o]) => opt('wheels', k, o)).join('')}</div>
       ${lock ? '<p class="pm-note">Frame and wheels are locked during a race, so everyone races the bike they started on. Paint and kit are fine to change.</p>' : ''}
       <h3>Paint</h3><div class="pm-sw">${PAINTS.map((q) => `<button class="pm-paint" data-paint="${q.id}" aria-pressed="${c.color === q.id}" title="${pmEsc(q.name)}" style="--c:${pmHex(q.color)}"><span class="sr">${pmEsc(q.name)}</span></button>`).join('')}</div>
+      <h3>Skin tone</h3><div class="pm-sw">${SKINS.map((q) => `<button class="pm-paint" data-skin="${q.id}" aria-pressed="${getSkin().id === q.id}" title="${pmEsc(q.name)}" style="--c:${pmHex(q.color)}"><span class="sr">${pmEsc(q.name)}</span></button>`).join('')}</div>
       <h3>Kit</h3><div class="pm-kits">${KITS.map((k) => { const ok = isUnlocked(k); return `<button class="pm-kit" data-kit="${k.id}" aria-pressed="${kit.id === k.id}" ${ok ? '' : 'disabled'} style="--j:${pmHex(k.jersey)};--a:${pmHex(k.p2 ?? k.accent)}"><i></i><b>${pmEsc(k.name)}</b>${ok ? '' : `<span>${k.miles} mi</span>`}</button>`; }).join('')}</div>`;
     body.querySelectorAll('[data-frame],[data-wheels]').forEach((b) => (b.onclick = () => {
       const n = { ...getBikeChoice(), ...(b.dataset.frame ? { frame: b.dataset.frame } : { wheels: b.dataset.wheels }) }; setBikeChoice(n); H.applyBike(n); drawGarage();
     }));
     body.querySelectorAll('[data-paint]').forEach((b) => (b.onclick = () => { const n = { ...getBikeChoice(), color: b.dataset.paint }; setBikeChoice(n); H.applyBike(n, true); drawGarage(); }));
+    body.querySelectorAll('[data-skin]').forEach((b) => (b.onclick = () => { setSkin(b.dataset.skin); if (H.applySkin) H.applySkin(getSkin().color); drawGarage(); }));
     body.querySelectorAll('[data-kit]').forEach((b) => (b.onclick = () => { const k = KITS.find((x) => x.id === b.dataset.kit); if (!k || !isUnlocked(k)) return; setKit(k.id); H.applyKit(k); drawGarage(); }));
   }
   function drawDevices() {

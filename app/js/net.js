@@ -6,10 +6,10 @@
 // only distance and speed go out, and your result's W/kg.
 // Between updates other riders are moved on at their last speed and eased onto each new position, so they glide.
 import * as THREE from 'three';
-import { KITS, PAINTS } from './kits.js?v=115';
-import { heightScale } from './rider.js?v=115';
-import { RIDING_STYLES } from './riderpose.js?v=115';
-import { isKid } from './agree.js?v=115';
+import { KITS, PAINTS, skinById } from './kits.js?v=116';
+import { heightScale } from './rider.js?v=116';
+import { RIDING_STYLES } from './riderpose.js?v=116';
+import { isKid } from './agree.js?v=116';
 
 // where the ride server lives (set once it's online). Empty: online riding is off and everyone rides alone.
 export const NET_SERVER = 'https://endurokraft-rides.endurokraft-contact.workers.dev';
@@ -76,7 +76,7 @@ export function makeNet({ R, mode, course, raceStart, tot = 0, me, lapLen, roadH
     r.pose = { ...RIDING_STYLES.seated, lean: 0, effort: 0.7 };
     scene.add(r.group);
     const tok = (r.tok = (r.tok || 0) + 1);
-    loadRider({ anisotropy, kit, cm, kg }).then((rb) => { if (r.group && r.tok === tok) { r.body = rb; r.inner.add(rb.group); } }).catch((e) => console.warn('online rider', e));
+    loadRider({ anisotropy, kit, skin: skinById(r.sk).color, cm, kg }).then((rb) => { if (r.group && r.tok === tok) { r.body = rb; r.inner.add(rb.group); } }).catch((e) => console.warn('online rider', e));
   }
   function unbuild(r) {
     if (!r.group) return;
@@ -90,7 +90,7 @@ export function makeNet({ R, mode, course, raceStart, tot = 0, me, lapLen, roadH
     if (id === S.uid || !i) return;
     let r = riders.get(id);
     if (!r) { r = { uid: id, d: null, lane: 0, v: 0, seen: 0 }; riders.set(id, r); }
-    Object.assign(r, { n: str(i.n, 24) || 'Rider', c: /^[A-Z]{2}$/.test(i.c) ? i.c : '', k: str(i.k, 20), pt: Number.isInteger(i.pt) ? i.pt : null, fr: str(i.fr, 10), wh: str(i.wh, 10), cm: num(i.cm, 178) });
+    Object.assign(r, { n: str(i.n, 24) || 'Rider', c: /^[A-Z]{2}$/.test(i.c) ? i.c : '', k: str(i.k, 20), pt: Number.isInteger(i.pt) ? i.pt : null, fr: str(i.fr, 10), wh: str(i.wh, 10), sk: str(i.sk, 12), cm: num(i.cm, 178) });
     r.seen = Date.now() - age;
     if (p) applyPos(r, p, age);
   }
@@ -120,7 +120,7 @@ export function makeNet({ R, mode, course, raceStart, tot = 0, me, lapLen, roadH
       let sock; try { sock = new WebSocket(wsUrl(room)); } catch (e) { reject(e); return; }
       let done = false;
       const t = setTimeout(() => { if (!done) { done = true; try { sock.close(); } catch (e) {} reject(new Error('timeout')); } }, 9000);
-      sock.onopen = () => sock.send(JSON.stringify({ t: 'hi', id: S.uid, n: str(me.n, 24) || 'Rider', c: me.c || '', k: str(me.k, 20), pt: me.pt, fr: me.fr, wh: me.wh, cm: num(me.cm, 178), tot: num(tot, 0) }));
+      sock.onopen = () => sock.send(JSON.stringify({ t: 'hi', id: S.uid, n: str(me.n, 24) || 'Rider', c: me.c || '', k: str(me.k, 20), sk: str(me.sk, 12), pt: me.pt, fr: me.fr, wh: me.wh, cm: num(me.cm, 178), tot: num(tot, 0) }));
       sock.onmessage = (ev) => {
         let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
         if (!done) {
