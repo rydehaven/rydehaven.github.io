@@ -4,7 +4,7 @@
 // the tufts within reach are copied into one InstancedMesh, so the GPU draws them all in a single call.
 // The blades fade down into the ground near the edge of the patch, so it never pops in.
 import * as THREE from 'three';
-import { heightAt } from './world.js?v=119';
+import { heightAt } from './world.js?v=120';
 
 const CELL = 8;                                   // m
 
@@ -69,13 +69,20 @@ export function makeGrass({ scene, T, world, tint, density = 1, radius = 80, sha
   const uTime = { value: 0 }, uR = { value: radius };
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = uTime; sh.uniforms.uR = uR;
-    sh.vertexShader = 'uniform float uTime;\nuniform float uR;\nattribute float aFlower;\n' + sh.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
+    sh.vertexShader = 'uniform float uTime;\nuniform float uR;\nattribute float aFlower;\nvarying float vCrop;\n' + sh.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
       #ifdef USE_INSTANCING
         vec2 fp = instanceMatrix[3].xz;
       #else
         vec2 fp = vec2(0.0);
       #endif
       float fpick = fract(sin(dot(fp, vec2(39.31, 11.73))) * 24634.63);
+      // crop tufts carry +4 on blue as a marker: take it back off, and they never flower
+      float crop = 0.0;
+      #ifdef USE_INSTANCING_COLOR
+        crop = step(2.0, instanceColor.b);
+        if (crop > 0.5) vColor.b *= (instanceColor.b - 4.0) / instanceColor.b;
+      #endif
+      vCrop = crop;
       if (aFlower > 0.5) vColor = fpick < 0.05 ? vec3(0.95, 0.72, 0.12) : fpick < 0.09 ? vec3(0.62, 0.45, 0.85) : vec3(0.92, 0.92, 0.86);   // yellow, purple, white
     `).replace('#include <begin_vertex>', `
       vec3 transformed = vec3(position);
@@ -92,11 +99,11 @@ export function makeGrass({ scene, T, world, tint, density = 1, radius = 80, sha
       float gust = sin(uTime * 1.6 + ip.x * 0.21 + ip.y * 0.17) * 0.6 + sin(uTime * 2.7 + ip.x * 0.63 - ip.y * 0.41) * 0.4;
       transformed.x += gust * 0.07 * hh * hh;
       transformed.z += gust * 0.03 * hh * hh;
-      if (aFlower > 0.5 && fract(sin(dot(ip, vec2(39.31, 11.73))) * 24634.63) > 0.3) transformed = vec3(0.0, -1.0, 0.0);   // only ~1 tuft in 3 is in flower
+      if (aFlower > 0.5 && (vCrop > 0.5 || fract(sin(dot(ip, vec2(39.31, 11.73))) * 24634.63) > 0.3)) transformed = vec3(0.0, -1.0, 0.0);   // only ~1 tuft in 3 is in flower
       if (pick > fade) transformed *= 0.0;                         // hidden: shrinks to a point, draws nothing
     `);
   };
-  mat.customProgramCacheKey = () => 'ek-grass-v3';
+  mat.customProgramCacheKey = () => 'ek-grass-v4';
   // both sides of a blade catch the light the same way (otherwise the back of every blade looks dark)
   const ob = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
@@ -142,7 +149,9 @@ export function makeGrass({ scene, T, world, tint, density = 1, radius = 80, sha
         const wheat = F[gi], bare = F[gi + 1] + F[gi + 2], hay = 255 - F[gi + 3];
         const fe = T.fieldAt(x, z).edge;
         if (fe > 3) {                                                // the grass margin round each field stays as it is
-          if (bare > 90) continue;                                   // ploughed soil and crop rows: no long grass
+          if (F[gi + 1] > 90) continue;                              // ploughed soil: nothing growing
+          if (F[gi + 2] > 90) { crop = 3; sc *= 0.42; }   // green crop rows: short leafy plants
+          else if (bare > 90) continue;
           if (wheat > 90) { crop = 1; sc *= 1.25; }
           else if (hay > 90) { if (keep > 0.45) continue; crop = 2; sc *= 0.45; }
         }
@@ -151,8 +160,9 @@ export function makeGrass({ scene, T, world, tint, density = 1, radius = 80, sha
       pv.set(x, heightAt(T, x, z) - 0.03, z); sv.set(sc * (0.8 + r() * 0.5), sc, sc * (0.8 + r() * 0.5));
       m4.compose(pv, q, sv); mats.push(...m4.elements);
       const k = 0.9 + r() * 0.2, dry = r() < 0.22 ? 1.12 : 1;        // a few lighter, drier tufts
-      if (crop === 1) cols.push(0.42 * k, 0.29 * k, 0.07 * k);            // ripe wheat
-      else if (crop === 2) cols.push(0.27 * k, 0.25 * k, 0.08 * k);        // mown hay
+      if (crop === 1) cols.push(0.42 * k, 0.29 * k, 0.07 * k + 4);            // ripe wheat
+      else if (crop === 2) cols.push(0.27 * k, 0.25 * k, 0.08 * k + 4);        // mown hay
+      else if (crop === 3) cols.push(0.07 * k, 0.17 * k, 0.03 * k + 4);        // green crop
       else cols.push(base.r * k * dry, base.g * k, base.b * k * (dry > 1 ? 0.8 : 1));
     }
     c = { n: cols.length / 3, m: new Float32Array(mats), c: new Float32Array(cols) };

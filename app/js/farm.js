@@ -12,8 +12,9 @@ vec3 farmField(vec2 p) {
   q.x += mod(row, 2.0) * uFarm.y * 0.47;
   vec2 cell = vec2(floor(q.x / uFarm.y), row), loc = q - cell * uFarm.yz;
   float edge = min(min(loc.x, uFarm.y - loc.x), min(loc.y, uFarm.z - loc.y));
-  float along = mod(cell.x + cell.y, 2.0) < 0.5 ? loc.x : loc.y;   // which way the rows run
-  return vec3(edge, along, 0.0);
+  bool ax = mod(cell.x + cell.y, 2.0) < 0.5;
+  float along = ax ? loc.x : loc.y, across = ax ? loc.y : loc.x;   // which way the rows run, and the other way
+  return vec3(edge, along, across);
 }`;
 
 const hash2 = (a, b) => { let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };

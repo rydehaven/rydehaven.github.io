@@ -3,7 +3,7 @@
 // UVs are WORLD METERS, so tiling lines up across chunk seams; each layer divides by its own
 // real-world size. Two scales are mixed per layer to hide repetition.
 import * as THREE from 'three';
-import { FARM_GLSL } from './farm.js?v=119';
+import { FARM_GLSL } from './farm.js?v=120';
 
 export function makeTerrainMaterial(layers, hq = true, farm = null) {
   const [g, d, r, w] = layers; // each { diff, nor, arm, meters, flipY }
@@ -129,8 +129,19 @@ if (sw.x > 0.003) {   // grass: natural patches so far fields aren't one flat gr
     vec3 wheat = vec3(0.40, 0.29, 0.10) * mix(0.82, 1.12, big) * mix(1.0, mix(0.86, 1.08, small), 0.7);
     wheat *= mix(1.0, mix(0.9, 1.06, rows), fine * 0.6); wheat = mix(wheat, soil * 1.4, tram * 0.7);
     vec3 plough = soil * mix(1.0, mix(0.62, 1.22, rows), fine) * mix(0.92, 1.06, small); plough *= 1.0 - tram * 0.15;
-    vec3 green = vec3(0.075, 0.15, 0.03) * mix(0.85, 1.1, big);
-    vec3 cropRows = mix(soil, green, mix(0.72, smoothstep(0.35, 0.65, rows), fine)); cropRows = mix(cropRows, soil, tram * 0.6);
+    // green crop: leafy plants along each row, every plant a little different, patchy growth across the field
+    float mid = 1.0 - smoothstep(30.0, 160.0, dv);
+    float plant = gNoise(vec2(sA * 2.6, ff.z * 3.1)) * 0.65 + gNoise(vec2(sA * 6.3, ff.z * 7.7) + 3.0) * 0.35;   // leafy clumps, one after another along the row
+    float leaf = gNoise(vTriP.xz * 1.7 + 11.0), fineLeaf = gNoise(vTriP.xz * 6.5 - 2.0), patchy = gNoise(vTriP.xz / 14.0 - 6.0);
+    float clump = smoothstep(0.3, 0.72, plant);
+    vec3 green = vec3(0.075, 0.15, 0.03) * mix(0.75, 1.15, big) * mix(0.8, 1.15, patchy);
+    green = mix(green, vec3(0.12, 0.19, 0.04), smoothstep(0.55, 0.85, leaf) * 0.55);          // lighter, yellower leaves
+    green *= mix(1.0, mix(0.55, 1.25, clump) * mix(0.75, 1.15, fineLeaf), fine);              // the tops of the plants catch the light, the gaps are in shade
+    green *= mix(1.0, mix(0.82, 1.14, small) * mix(0.9, 1.08, leaf), mid);
+    float rowCore = smoothstep(0.2, 0.62, rows);
+    float cover = mix(0.74, rowCore * mix(0.72, 1.0, clump) + (1.0 - rowCore) * clump * 0.35, fine);   // soil shows between the plants and a little between the rows
+    cover *= mix(1.0, smoothstep(0.15, 0.45, patchy + 0.2), 0.5);                            // the odd thin, gappy patch
+    vec3 cropRows = mix(soil, green, cover); cropRows = mix(cropRows, soil, tram * 0.6);
     vec3 hay = vec3(0.155, 0.175, 0.055) * mix(0.82, 1.12, big) * mix(0.9, 1.08, small) * (step(0.5, fract(sA / 7.0)) * 0.1 + 0.95);
     vec3 crop = (wheat * fm.x + plough * fm.y + cropRows * fm.z + hay * fm.w) / fsum;
     gc = mix(gc, crop, min(1.0, fsum) * margin);
@@ -210,6 +221,6 @@ normal = normalize(tbn * mapN);`;
       .replace('#include <normal_fragment_maps>', normFrag);
   };
   mat.defines = {}; if (hq) mat.defines.TERRAIN_HQ = 1; if (farm) mat.defines.FARM = 1;
-  mat.customProgramCacheKey = () => 'terrain-splat-v24' + (hq ? '-hq' : '') + (farm ? '-farm' : '');
+  mat.customProgramCacheKey = () => 'terrain-splat-v27' + (hq ? '-hq' : '') + (farm ? '-farm' : '');
   return { material: mat, uniforms: u };
 }
