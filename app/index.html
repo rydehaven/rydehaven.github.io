@@ -1054,7 +1054,28 @@ body.pm-open #pairPrompt,body.pm-open #chatToasts{display:none}
   else if (!(HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) fail('This browser is too old for import maps. Update it (Safari 16.4+, Chrome 89+).');
   addEventListener('error', (e) => fail('Script error: ' + (e.message || e.filename)));
   addEventListener('unhandledrejection', (e) => fail('Error: ' + (e.reason && e.reason.message || e.reason)));
-  setTimeout(() => { if (document.getElementById('loading') && box.textContent === 'Loading…') fail('The 3D engine didn’t load. Quit EnduroKraft and open it again; if it keeps happening, reinstall it.'); }, 20000);
+  // if the game's code doesn't start, find out which file is the problem and say so on screen
+  const FILES = ["js/agree.js", "js/audio.js", "js/backdrop.js", "js/bike.js", "js/bikegen.js", "js/chat.js", "js/config.js", "js/devices.js", "js/farm.js", "js/field.js", "js/finish.js", "js/freewheel.js", "js/fx.js", "js/grass.js", "js/home.js", "js/housegen.js", "js/houses.js", "js/kits.js", "js/main.js", "js/net.js", "js/noise.js", "js/pausemenu.js", "js/pedal.js", "js/quality.js", "js/races.js", "js/remote.js", "js/rider.js", "js/riderpose.js", "js/rocks.js", "js/settings.js", "js/terrainMaterial.js", "js/textures.js", "js/thumbs.js", "js/trainer.js", "js/trees.js", "js/units.js", "js/walls.js", "js/world.js", "maps/alpine.js", "maps/countryside.js", "maps/index.js", "maps/race.js"];
+  const imap = JSON.parse(document.querySelector('script[type=importmap]').textContent).imports;
+  const extra = [imap.three, imap['three/addons/'] + 'postprocessing/Pass.js', imap['three/addons/'] + 'postprocessing/EffectComposer.js'];
+  async function diagnose(why) {
+    if (!document.getElementById('loading')) return;
+    fail(why + '<br><small>Checking the game files…</small>');
+    const bad = [];
+    await Promise.all(FILES.map((f) => f + '?v=' + Date.now()).concat(extra).map(async (u) => {
+      try { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) bad.push(u.split('?')[0] + ' (' + r.status + ')'); }
+      catch (e) { bad.push(u.split('?')[0] + ' (' + (e && e.message || e) + ')'); }
+    }));
+    let probe = '';
+    if (!bad.length) for (const f of FILES.filter((x) => x !== "js/main.js")) {                               // every file arrives: try running each one to find the one that stops
+      try { await Promise.race([import('./' + f), new Promise((_, no) => setTimeout(() => no(new Error('took too long')), 8000))]); }
+      catch (e) { probe = f + ': ' + (e && e.message || e); break; }
+    }
+    fail(why + '<br><br>' + (bad.length ? 'Missing or unreadable: ' + bad.join(', ') : probe ? 'This part didn’t start: ' + probe.replace(/</g, '&lt;') : 'Every file loaded, so the game may just be slow to start on this computer.') +
+      '<br><br><button onclick="location.reload()" style="font:700 16px Rajdhani,sans-serif;padding:10px 22px;border:0;border-radius:6px;background:#1e90ff;color:#fff;cursor:pointer">TRY AGAIN</button>');
+  }
+  addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'SCRIPT') diagnose('A game file didn’t load.'); }, true);
+  setTimeout(() => { if (document.getElementById('loading') && box.textContent === 'Loading…') diagnose('The game didn’t start.'); }, 20000);
 }
 </script>
 <script type="module" src="js/main.js?v=121"></script>

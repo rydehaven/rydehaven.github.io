@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
+          - os: macos-14
             script: mac
             file: dist/EnduroKraft-mac.dmg
           - os: windows-latest
