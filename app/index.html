@@ -855,7 +855,7 @@ body.pm-open #pairPrompt,body.pm-open #chatToasts{display:none}
 <script type="importmap">
 { "imports": {
   "three": "/node_modules/three/build/three.module.js",
-  "three/addons/": "/node_modules/three/examples/jsm/"
+  "three/addons/": "./vendor/jsm/"
 } }
 </script>
 </head>
@@ -1075,7 +1075,8 @@ body.pm-open #pairPrompt,body.pm-open #chatToasts{display:none}
       '<br><br><button onclick="location.reload()" style="font:700 16px Rajdhani,sans-serif;padding:10px 22px;border:0;border-radius:6px;background:#1e90ff;color:#fff;cursor:pointer">TRY AGAIN</button>');
   }
   addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'SCRIPT') diagnose('A game file didn’t load.'); }, true);
-  setTimeout(() => { if (document.getElementById('loading') && box.textContent === 'Loading…') diagnose('The game didn’t start.'); }, 20000);
+  const watch = () => { if (!document.getElementById('loading') || box.textContent !== 'Loading…') return; if (document.getElementById('agreeDlg')) return setTimeout(watch, 5000); diagnose('The game didn’t start.'); };
+  setTimeout(watch, 20000);                                              // (not while "Before you ride" is waiting for you)
 }
 </script>
 <script type="module" src="js/main.js?v=121"></script>
