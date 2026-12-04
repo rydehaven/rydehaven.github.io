@@ -1,38 +1,37 @@
 // main.js — the shared ENGINE: start screen, then builds the chosen map (maps/*.js) and runs the ride.
 import * as THREE from 'three';
-import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm, routeIndex } from './world.js?v=120';
-import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=120';
-import { MAPS } from '../maps/index.js?v=120';
-import { buildForest } from './trees.js?v=120';
-import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=120';
-import { makeTerrainMaterial } from './terrainMaterial.js?v=120';
-import { buildWalls } from './walls.js?v=120';
-import { buildFinish, buildKomMarkers } from './finish.js?v=120';
-import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=120';
-import { makePauseMenu } from './pausemenu.js?v=120';
-import { makeRemote } from './remote.js?v=120';
-import { makeNet, NET_MAX } from './net.js?v=120';
-import { layoutHouses } from './housegen.js?v=120';
-import { buildHouses } from './houses.js?v=120';
-import { buildBike } from './bike.js?v=120';
-import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=120';
-import { showHome } from './home.js?v=120';
-import { loadRider } from './rider.js?v=120';
-import { RIDING_STYLES } from './riderpose.js?v=120';
-import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=120';
-import { trainer, setErg, setSim } from './trainer.js?v=120';
-import { initDevices } from './devices.js?v=120';
-import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=120';
-import { mi, mph, ft, ftStr, shortDist } from './units.js?v=120';
-import { getKit, paintById, addMeters, getSkin } from './kits.js?v=120';
-import { heightScale } from './rider.js?v=120';
-import { ensureAgreed } from './agree.js?v=120';
-import { makeGrass } from './grass.js?v=120';
-import { makeDevRide } from './devride.js?v=120';
-import { makeRocks } from './rocks.js?v=120';
-import { buildBackdrop, backdropTreeSpots } from './backdrop.js?v=120';
-import { makeFx } from './fx.js?v=120';
-import { makeFarm } from './farm.js?v=120';
+import { buildWorld, buildRoute, sampleRoute, heightAt, gridIndex, fbm, routeIndex } from './world.js?v=121';
+import { SLOT_INFO, TEXLIB, SKY } from './config.js?v=121';
+import { MAPS } from '../maps/index.js?v=121';
+import { buildForest } from './trees.js?v=121';
+import { placeholder, loadSlotFromConfig, loadSlotFromFiles, loadHDR, setAnisotropy } from './textures.js?v=121';
+import { makeTerrainMaterial } from './terrainMaterial.js?v=121';
+import { buildWalls } from './walls.js?v=121';
+import { buildFinish, buildKomMarkers } from './finish.js?v=121';
+import { makeRideAudio, playSfx, stopMusic, toggleMute, getSound, setSound } from './audio.js?v=121';
+import { makePauseMenu } from './pausemenu.js?v=121';
+import { makeRemote } from './remote.js?v=121';
+import { makeNet, NET_MAX } from './net.js?v=121';
+import { layoutHouses } from './housegen.js?v=121';
+import { buildHouses } from './houses.js?v=121';
+import { buildBike } from './bike.js?v=121';
+import { getProfile, getBikeChoice, bikeStats, getRideOptions, workoutPlan, WORKOUTS, zoneColor, noteFtp, bodyDrag, BASE_CDA } from './settings.js?v=121';
+import { showHome } from './home.js?v=121';
+import { loadRider } from './rider.js?v=121';
+import { RIDING_STYLES } from './riderpose.js?v=121';
+import { makeKomTracker, saveEffort, efforts, climbStats, fmtClock } from './settings.js?v=121';
+import { trainer, setErg, setSim } from './trainer.js?v=121';
+import { initDevices } from './devices.js?v=121';
+import { getQualityName, setQualityName, getPreset, makeScaler, LEVELS } from './quality.js?v=121';
+import { mi, mph, ft, ftStr, shortDist } from './units.js?v=121';
+import { getKit, paintById, addMeters, getSkin } from './kits.js?v=121';
+import { heightScale } from './rider.js?v=121';
+import { ensureAgreed } from './agree.js?v=121';
+import { makeGrass } from './grass.js?v=121';
+import { makeRocks } from './rocks.js?v=121';
+import { buildBackdrop, backdropTreeSpots } from './backdrop.js?v=121';
+import { makeFx } from './fx.js?v=121';
+import { makeFarm } from './farm.js?v=121';
 
 const $ = (id) => document.getElementById(id);
 const status = (t) => { $('loading').textContent = t; };
@@ -996,7 +995,7 @@ function setSky(t) {
   $('skyChip').textContent = 'HDRI loaded'; $('skyChip').classList.add('on');
 }
 if (innerWidth > 900) document.body.classList.add('panel-open');
-$('panelBtn').onclick = () => document.body.classList.toggle('panel-open');
+if ($('panelBtn')) $('panelBtn').onclick = () => document.body.classList.toggle('panel-open');
 
 // try the paths in config.js (silently keeps placeholders for anything missing)
 for (const k of Object.keys(SLOT_INFO)) { const cfg = slotCfg(k); if (cfg) loadSlotFromConfig(cfg).then((got) => { if (Object.keys(got).length) merge(k, got); }); }
@@ -1044,15 +1043,10 @@ if (NET) NET.start(playerState()).then(() => {
   ride.lane = ride.laneT = g.lane;
   if (RACE_CFG && preRace && g.d !== null) { GRID_D = g.d; ride.d = g.d; }   // your place on the grid, behind the line
 });
-// preview-only ride controls (pretend trainer, route slider, fast forward, saved spot); null everywhere else
-const DEV = makeDevRide({ ride, lapLen: R.length, course: MAP.id, jump: (d) => {
-  ride.d = d; rolling = true; komJump = true; odoLast = d; s = sampleRoute(R, d); placeRider(s); updateCamera(s, true); updateTerrainLOD(camera.position);
-} });
 let pt = 0, lt = 1, odoT = 0, odoLast = ride.d;
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
-  if (DEV) DEV.tick();
-  if (!ride.paused) { for (let k = DEV ? DEV.speed : 1; k > 0; k--) s = step(dt); } else s = sampleRoute(R, ride.d);
+  if (!ride.paused) { s = step(dt); } else s = sampleRoute(R, ride.d);
   if (NET) { NET.update(dt, playerState()); NET.draw(ride.paused ? 0 : dt, ride.t, camera.position); }
   if ((odoT += dt) > 1) { odoT = 0; const dd = ride.d - odoLast; odoLast = ride.d;
     if (dd > 0 && dd < 80) for (const k of addMeters(dd)) { playSfx('record'); banner('Kit unlocked!', `${k.name} · pick it in the Garage`); } }

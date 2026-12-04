@@ -1034,12 +1034,9 @@ body.pm-open #pairPrompt,body.pm-open #chatToasts{display:none}
     <div class="dev-btns"><button value="close" class="startBtn sm">Done</button></div>
   </form>
 </dialog>
-<button id="panelBtn" hidden>Textures</button>
-<aside id="panel" class="glass">
-  <h2>Texture slots</h2>
-  <p>Drop a Poly Haven texture's files onto a slot (Color, nor_gl, and arm or rough). Set the tile size to the asset's real-world size in meters. Anything you don't add stays as a placeholder.</p>
-  <div id="slots"></div>
-</aside>
+<!-- texture editor: switched off in the game (kept only because the 3D view still fills it in) -->
+<aside id="panel" hidden style="display:none"><div id="slots"></div></aside>
+
 
 
 
@@ -1060,7 +1057,7 @@ body.pm-open #pairPrompt,body.pm-open #chatToasts{display:none}
   setTimeout(() => { if (document.getElementById('loading') && box.textContent === 'Loading…') fail('The 3D engine didn’t load. Quit EnduroKraft and open it again; if it keeps happening, reinstall it.'); }, 20000);
 }
 </script>
-<script type="module" src="js/main.js?v=120"></script>
+<script type="module" src="js/main.js?v=121"></script>
 <div id="finishBanner" class="glass" hidden><b></b><span></span></div>
 <div id="pairPrompt" class="panel" hidden><small>No trainer connected</small><b>Pair your smart trainer to ride</b><p id="pairMsg"></p><button class="startBtn" data-devices>Pair trainer</button></div>
 <div id="qualHint" class="glass" hidden>Your computer is struggling at this quality. <button>Switch to Low</button></div>
