@@ -4,14 +4,14 @@
 //
 // Unlike the other maps, the ELEVATION PROFILE is designed by hand (PROFILE below) and the land is
 // shaped around the road, so every climb is exactly as long and steep as written here.
-import { fbm, smooth } from '../js/noise.js?v=121';
+import { fbm, smooth } from '../js/noise.js?v=122';
 
 export const RACE = (() => {
   // ---- the lap, segment by segment: [length m, climb m, climb name or null] ----
   const PROFILE = [
     [300, 0, null],          // past the finish line
     [1900, 4, null],         // valley road
-    [400, 20, 'Farmhouse Climb'], [300, 27, 'Farmhouse Climb'], [500, 30, 'Farmhouse Climb'], // 1.2 km @ 6.4%, 9% kick
+    [400, 20, 'Ridgeline Climb'], [300, 27, 'Ridgeline Climb'], [500, 30, 'Ridgeline Climb'], // 1.2 km @ 6.4%, 9% kick
     [1000, 5, null],         // plateau
     [1200, -66, null],       // sweeping descent
     [2000, 0, null],         // long exposed flat

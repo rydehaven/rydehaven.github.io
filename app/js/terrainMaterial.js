@@ -3,7 +3,7 @@
 // UVs are WORLD METERS, so tiling lines up across chunk seams; each layer divides by its own
 // real-world size. Two scales are mixed per layer to hide repetition.
 import * as THREE from 'three';
-import { FARM_GLSL } from './farm.js?v=121';
+import { FARM_GLSL } from './farm.js?v=122';
 
 export function makeTerrainMaterial(layers, hq = true, farm = null) {
   const [g, d, r, w] = layers; // each { diff, nor, arm, meters, flipY }

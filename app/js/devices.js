@@ -1,7 +1,8 @@
 // devices.js — the "Pair devices" window, shared by the home screen and the ride.
-import { trainer, connectTrainer, connectHr, disconnectTrainer, BT_SUPPORT, btHelp } from './trainer.js?v=121';
+import { trainer, connectTrainer, connectHr, disconnectTrainer, BT_SUPPORT, btHelp } from './trainer.js?v=122';
 
 const el = (id) => document.getElementById(id);
+const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const DIFF_KEY = 'rydehaven.difficulty';
 try { const d = +localStorage.getItem(DIFF_KEY); if (localStorage.getItem(DIFF_KEY) !== null && d >= 0 && d <= 1) trainer.difficulty = d; } catch (e) {}
 
@@ -45,7 +46,10 @@ function pairError(e) {
 }
 function render() {
   const t = trainer, on = t.connected || !!t.kind;
-  el('devTr').textContent = on ? `${t.name} · ${t.kind === 'ftms' ? (t.controllable ? 'smart trainer (SIM + ERG)' : 'trainer, no control') : 'power only'}${t.connected ? ` · ${Math.round(t.power)} W` : ' · reconnecting…'}` : 'Not connected';
+  // like other riding apps: what the trainer gives you, item by item
+  const chip = (ok, label) => `<i class="dev-chip ${ok ? 'on' : 'off'}">${ok ? '✓' : '✕'} ${label}</i>`;
+  el('devTr').innerHTML = on ? `${esc(t.name)}${t.connected ? ` · ${Math.round(t.power)} W` : ' · reconnecting…'}<span class="dev-chips">${chip(true, 'Power')}${chip(t.controllable, 'Hills (controllable)')}${chip(t.cadSeen, 'Cadence')}</span>` +
+    (t.connected && !t.controllable ? '<em class="dev-why">This trainer isn’t taking hill control. Close any other app or phone that’s connected to it (Zwift, the maker’s app), then disconnect and pair again.</em>' : '') : 'Not connected';
   el('devTrBtn').textContent = on ? 'Disconnect' : 'Pair';
   el('devHr').textContent = t.hrConnected ? `${t.hrName || 'From trainer'} · ${t.hr} bpm` : 'Not connected';
   el('devHrBtn').hidden = !!t.hrName;

@@ -11,7 +11,7 @@ export const HOST_EMAIL = 'endurokraft.contact@gmail.com';
 // Every race is a good ride: about 20–90 minutes, never more than one trip up the mountain.
 export const EVENTS = [
   { name: 'Harvest Hills Sprint', course: 'countryside', laps: 1, type: 'Sprint race', tag: 'Short', blurb: 'One fast lap of the farm roads. Save something for Church Hill.' },
-  { name: 'Highcrest Classic', course: 'race', laps: 2, type: 'Road race', tag: 'Classic', blurb: 'Two laps: the Farmhouse Climb, The Wall and Double Trouble, twice.' },
+  { name: 'Highcrest Classic', course: 'race', laps: 2, type: 'Road race', tag: 'Classic', blurb: 'Two laps: the Ridgeline Climb, The Wall and Double Trouble, twice.' },
   { name: 'Ironpeak Challenge', course: 'alpine', laps: 1, type: 'Mountain race', tag: 'Climbers', blurb: 'Up the hairpins to Ironpeak Summit, then a long descent to the line.' },
   { name: 'Church Hill Crit', course: 'countryside', laps: 2, type: 'Criterium', tag: 'Fast', blurb: 'Two laps, about 40 minutes. Church Hill twice, then a sprint.' },
   { name: 'The Wall Race', course: 'race', laps: 1, type: 'Road race', tag: 'Punchy', blurb: 'One lap of Highcrest, and it all comes down to The Wall.' },
@@ -24,7 +24,7 @@ export const EVENTS = [
   { name: 'Double Trouble Dash', course: 'race', laps: 1, type: 'Road race', tag: 'Punchy', blurb: 'One lap, three short climbs, about half an hour.' },
   { name: 'Rolling Hills Circuit', course: 'countryside', laps: 3, type: 'Circuit race', tag: 'Endurance', blurb: 'Three laps of rollers. Tactics matter.' },
   { name: 'Summit Seekers', course: 'alpine', laps: 1, type: 'Mountain race', tag: 'Climbers', blurb: 'One ascent of the col, then the descent home.' },
-  { name: 'Farmhouse Classic', course: 'race', laps: 2, type: 'Road race', tag: 'Classic', blurb: 'Two laps of Highcrest, about an hour.' },
+  { name: 'Ridgeline Classic', course: 'race', laps: 2, type: 'Road race', tag: 'Classic', blurb: 'Two laps of Highcrest, about an hour.' },
   { name: 'Golden Fields Sprint', course: 'countryside', laps: 1, type: 'Sprint race', tag: 'Short', blurb: 'One lap, all out.' },
   { name: 'Tour of Highcrest', course: 'race', laps: 3, type: 'Road race', tag: 'Endurance', blurb: 'Three laps of the valley circuit for riders who like it long.' },
   { name: 'Orchard Crit', course: 'countryside', laps: 2, type: 'Criterium', tag: 'Fast', blurb: 'Two quick laps. Stay near the front on Church Hill.' },
